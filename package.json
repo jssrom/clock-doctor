@@ -1,0 +1,16 @@
+{
+  "name": "clockdoctor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finds the rows in your spreadsheet that are on another country's clock.",
+  "license": "MIT",
+  "main": "clock.js",
+  "files": ["clock.js"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node sample/make.js && node build.js",
+    "test": "node --test test/clock.test.js test/addon.test.js test/excel.test.js",
+    "test:page": "node --test test/page.test.js",
+    "measure": "node test/measure.js"
+  }
+}
