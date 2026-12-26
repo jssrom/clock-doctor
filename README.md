@@ -29,9 +29,9 @@ Want to hear from the people you send it to? A link that ends in `?ask` shows th
 | Where | How |
 |---|---|
 | Google Sheets | A menu, a formula `=CHECKCLOCK(A:C)` and an optional weekly check. [How to install it](addon/README.md) |
-| Command line | `node cli.js exports/ --city Muscat`, and `--fix` to write repaired copies |
+| Command line | `npx clockdoctor exports/ --city Muscat`, and `--fix` to write repaired copies. Needs Node 18 or newer |
 | Claude and other assistants | A connector that runs on your computer. [How to add it](docs/assistants.md) |
-| Your own code | See below |
+| Your own code | `npm install clockdoctor`, then see [the engine](#the-engine) |
 
 ## Files
 
@@ -65,7 +65,7 @@ npm run measure    # accuracy on invented tables; test/measure.js explains real 
 ## The engine
 
 ```js
-const Clock = require('./clock.js');
+const Clock = require('clockdoctor');
 
 const result = Clock.analyse(Clock.readTable(text));
 const block = result.blocks[0];            // { first: 1402, last: 2101, label: 'Branch: Queens', ... }
