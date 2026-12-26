@@ -17,7 +17,9 @@ Open the page above, or download `index.html` and open it in a browser. It is on
 
 Nothing is changed before you answer, and the old column is never touched.
 
-It needs a few hundred rows from each source, with the date and time in one column or in two. It cannot prove a gap of one or two hours, but it shows each file's day side by side so that someone who knows the shop can. It cannot judge machines that run day and night. A branch with other opening hours, or one person who works late, can look like a wrong clock. [RESULTS.md](RESULTS.md) has the measured results and the known limits.
+Rows that name their own zone, such as `17:32 UTC`, `17:32 EST` or `17:32+04:00`, need no guessing. If one column mixes them, choose a city and every such row is converted exactly. A whole table that you know is in UTC can be converted the same way, however few rows it has.
+
+To find a wrong part by rhythm, it needs a few hundred rows from each source, with the date and time in one column or in two. It cannot prove a gap of one or two hours, but it shows each file's day side by side so that someone who knows the shop can. It cannot judge machines that run day and night. A branch with other opening hours, or one person who works late, can look like a wrong clock. [RESULTS.md](RESULTS.md) has the measured results, a trial on real public files, and the known limits.
 
 ## Files
 
@@ -55,6 +57,10 @@ const block = result.blocks[0];            // { first: 1402, last: 2101, label: 
 Clock.range(block);                        // { lo: 3, hi: 7, side: 'ahead' }
 Clock.utcFit(result, block, 'America/New_York').fits;   // 'block', 'rest', 'either' or null
 Clock.repair(result, [{ from: 'utc', zone: 'America/New_York' }]);   // { cells, changed: 700 }
+
+// Rows that name their zone, and a whole table known to be in UTC:
+result.marks;                              // { rows, plain, names: ['UTC', 'EST'], mixed: true, list } or undefined
+Clock.repair(result, [], 'repaired', 'Time', { marks: 'Asia/Muscat', whole: 'Asia/Muscat' });
 
 // Several files at once, each with its own columns:
 const joined = Clock.analyse(Clock.joinFiles([{ name: 'till.csv', ...Clock.readTable(a) }, { name: 'web.csv', ...Clock.readTable(b) }]));

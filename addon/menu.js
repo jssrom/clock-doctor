@@ -8,7 +8,7 @@
 
 var PASTE_MIN = 50;       // smaller edits are typing, not pasted files
 var PASTE_MAX = 60000;    // above this many rows the quiet check could pass Google's 30 seconds
-var REPAIRED = /\((repaired|مصحَّح)\)\s*$/;
+var REPAIRED = /\((repaired|مصحَّح)([,،].*)?\)\s*$/;
 
 function onInstall(e) { onOpen(e); }
 
@@ -25,8 +25,8 @@ function lang() {
 function checkTheClock() {
   var sheet = SpreadsheetApp.getActiveSheet(), T = words();
   var result = Clock.analyse({ rows: readRows(sheet), delim: '\t' }, { ahead: hoursAhead(sheet) });
-  if (result.verdict !== 'blocks') {
-    var say = T[result.verdict](result.at ? result.at.length : 0, Clock.LIMITS.minRows);
+  if (result.verdict !== 'blocks' && !(result.marks && result.marks.mixed)) {
+    var say = T[result.verdict](result.at ? result.at.length : 0, Clock.LIMITS.minRows, result.marks);
     SpreadsheetApp.getActive().toast(result.verdict !== 'ok' ? say[0] + ' ' + say[1] : say[0] + (result.alone ? ' ' + T.noteAlone : ''), 'ClockDoctor', 8);
     return;
   }
@@ -38,27 +38,28 @@ function openSidebar() {
   SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(SIDEBAR).setTitle('ClockDoctor'));
 }
 
-/** After a paste: check quietly, and speak only when a part is out of step. */
+/** After a paste: check quietly, and speak only when it is sure. A weak sign waits for the menu. */
 function onEdit(e) {
   if (!e || !e.range || e.range.getNumRows() < PASTE_MIN) return;
   var sheet = e.range.getSheet();
   if (sheet.getLastRow() > PASTE_MAX) return;
   var rows = readRows(sheet), result = Clock.analyse({ rows: rows, delim: '\t' });
-  if (result.verdict !== 'blocks') return;
-  var fresh = result.blocks.filter(function (b) { return !alreadyRepaired(rows, result, b); });
-  if (!fresh.length) return;
-  var T = words();
+  var fresh = result.blocks.filter(function (b) { return b.firm && !alreadyRepaired(rows, result, result.at.slice(b.from, b.to)); });
+  var T = words(), marks = result.marks;
+  if (!fresh.length) {
+    if (marks && marks.mixed && !alreadyRepaired(rows, result, marks.list)) e.source.toast(T[marks.plain ? 'marks' : 'zoned'](0, 0, marks)[0] + ' ' + T.openMenu, 'ClockDoctor', 20);
+    return;
+  }
   var b = fresh[0], r = Clock.range(b);
   var what = fresh.length > 1 ? T.parts(fresh.length) : b.scattered ? T.scattered(b.label, b.rows, r) : T.headline(b.first, b.last, r);
   e.source.toast(what + ' ' + T.openMenu, 'ClockDoctor', 20);
 }
 
-/** The next column is our own, and every row of the block has a time in it. */
-function alreadyRepaired(rows, result, block) {
+/** The next column is our own, and every one of these rows has a time in it. */
+function alreadyRepaired(rows, result, list) {
   var column = result.column;
   if (column.head < 0 || !REPAIRED.test(rows[column.head][column.col + 1] || '')) return false;
-  for (var i = block.from; i < block.to; i++) if (!rows[result.at[i]][column.col + 1]) return false;
-  return true;
+  return list.every(function (r) { return rows[r][column.col + 1]; });
 }
 
 /* ---------- reading ---------- */

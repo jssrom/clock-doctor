@@ -42,7 +42,11 @@ var Clock = (function () {
     hintGain: 0.06,
     hintLeft: 0.35,
     looseGain: 0.12,   // stricter minGain when the borders are guessed, not seen
-    maxBlocks: 400
+    maxBlocks: 400,
+    fewDays: 4,        // rows over fewer days than this: the edges of a day can pass for a shift
+    looseDays: 8,      // the same where borders are guessed, since the guess will pick the worst edges
+    looseShare: 0.02,  // and there a part must be this share of the table: a long table always has odd stretches
+    patchy: 4          // and there a run must differ this many times more than other runs of its length
   };
 
   /* ---------- reading a table ---------- */
@@ -111,7 +115,18 @@ var Clock = (function () {
   var GAP = '(T|[,،]? +)';
   var TIME = [['h', '(\\d{1,2})'], ['', '(:)'], ['m', '(\\d{2})'], ['', '(:|)'], ['s', '(\\d{2}|)'],
     ['', '((?:[.,]\\d+)?)'], ['', '( *)'], ['ap', '(am|pm|a\\.m\\.|p\\.m\\.|ص|م|)'], ['', '( *)'],
-    ['zone', '(z|utc|gmt|[+-]\\d{2}:?\\d{2}|)']];
+    ['zone', '((?:utc|gmt)[+-]\\d{1,2}(?::?\\d{2})?|z|utc|gmt|est|edt|cdt|mst|mdt|pst|pdt|cet|cest|eet|eest|msk|jst|gst|[+-]\\d{2}(?::?\\d{2})?|)']];
+
+  // Names that mean one thing everywhere. CST, IST, BST and AST do not, so they are not read.
+  var MARKS = { Z: 0, UTC: 0, GMT: 0, EST: -300, EDT: -240, CDT: -300, MST: -420, MDT: -360, PST: -480, PDT: -420, CET: 60, CEST: 120, EET: 120, EEST: 180, MSK: 180, JST: 540, GST: 240 };
+  /** Minutes ahead of UTC that the cell itself names, or null when it names nothing. */
+  function markOf(t) {
+    var mark = t ? part(t, 'zone').toUpperCase() : '';
+    if (!mark) return null;
+    if (MARKS[mark] !== undefined) return MARKS[mark];
+    var m = /([+-])(\d{1,2}):?(\d{2})?$/.exec(mark);
+    return (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +(m[3] || 0));
+  }
 
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -180,13 +195,14 @@ var Clock = (function () {
   }
 
   /** The same cell, in the same style, at another wall time. */
-  function writeTime(t, wall, order, padded) {
+  function writeTime(t, wall, order, padded, bareTime) {
     var d = new Date(wall), h = d.getUTCHours(), at = 0;
     var ap = part(t, 'ap'), arabic = /[\u0660-\u0669]/.test(t.cell);
     var mon = d.getUTCMonth() + 1, day = d.getUTCDate();
-    return t.shape.keys.map(function (key, i) {
+    var text = t.shape.keys.map(function (key, i) {
       var old = t.cell.substr(at, t.parts[i].length), v = null;
       at += t.parts[i].length;
+      if (bareTime && key === 'zone') return '';   // the time is on the city's own clock now
       if (!key || !old) return old;
       if (key === 'W') return dayLike(old, d.getUTCDay());
       if (key === 'Y') v = old.length === 2 ? pad(d.getUTCFullYear() % 100) : String(d.getUTCFullYear());
@@ -202,6 +218,7 @@ var Clock = (function () {
       if (v === null) return old;
       return arabic ? v.replace(/\d/g, function (c) { return String.fromCharCode(0x660 + +c); }) : v;
     }).join('');
+    return bareTime ? text.replace(/\s+$/, '') : text;
     function num(v, key) { return padded[t.shape.name + key] ? pad(v) : String(v); }
   }
 
@@ -242,23 +259,27 @@ var Clock = (function () {
     var rows = table.rows, width = 0, both = [], dates = [], times = [], out, c, r, step = Math.max(1, Math.floor(rows.length / 400));
     rows.forEach(function (row) { if (row.length > width) width = row.length; });
     for (c = 0; c < width; c++) {
-      var full = 0, hit = 0, day = 0, clock = 0;
+      var full = 0, hit = 0, day = 0, clock = 0, seen = {}, top = 0, t;
       for (r = 0; r < rows.length; r += step) {
         var cell = rows[r][c];
         if (cell === undefined || !cell.trim()) continue;
         full++;
-        if (readTime(cell)) hit++;
-        else if (readTime(cell.trim() + ' 00:00')) day++;
-        else if (/:/.test(cell) && readTime('2026-01-01 ' + cell.trim())) clock++;
+        if ((t = readTime(cell))) hit++;
+        else if (readTime(cell.trim() + ' 00:00')) { day++; continue; }
+        else if (/:/.test(cell) && (t = readTime('2026-01-01 ' + cell.trim()))) clock++;
+        else continue;
+        var at = ['h', 'm', 's', 'ap'].map(function (key) { return part(t, key); }).join(':');
+        seen[at] = (seen[at] || 0) + 1;
+        top = Math.max(top, seen[at]);
       }
       var most = Math.max(hit, day, clock);
-      if (most && most >= (full - 1) * 0.6) (most === hit ? both : most === day ? dates : times).push({ id: String(c), col: c, count: most });
+      if (most && most >= (full - 1) * 0.6) (most === hit ? both : most === day ? dates : times).push({ id: String(c), col: c, count: most, same: most > 20 && top > most * 0.9 });
     }
     out = both;
     times.forEach(function (t) {
       // The date that belongs to a time is the closest one on its left, or else on its right.
       var left = dates.filter(function (d) { return d.col < t.col; }), d = left.length ? left[left.length - 1] : dates[0];
-      if (d) out.push({ id: d.col + '+' + t.col, col: t.col, date: d.col, count: Math.min(t.count, d.count) });
+      if (d) out.push({ id: d.col + '+' + t.col, col: t.col, date: d.col, count: Math.min(t.count, d.count), same: t.same });
     });
     out.forEach(function (x) {
       if (x.date !== undefined) x.chain = out.filter(function (y) { return y.date === x.date && y.col < x.col; }).map(function (y) { return y.col; });
@@ -266,10 +287,13 @@ var Clock = (function () {
     // A full repaired column of ours is the one to trust, so it goes before the old one.
     out.forEach(function (x) {
       x.name = headerOf(table, x);
-      x.ours = /\((repaired|مصحَّح)\)\s*$/.test(x.name);
+      x.ours = /\((repaired|مصحَّح)([,،].*)?\)\s*$/.test(x.name);
     });
+    // "Duration: 1:33:00" beside a date is a length, not a time of day.
+    out = out.filter(function (x) { return x.date === undefined || !/\b(duration|elapsed|length|runtime)\b|مدة/i.test(x.name); });
     return out.sort(function (a, b) {
-      return b.count - a.count || b.ours - a.ours || (a.date !== undefined) - (b.date !== undefined) || a.col - b.col;
+      // One and the same time in every row (00:00, 23:59:59) means that only the date is real.
+      return a.same - b.same || b.count - a.count || b.ours - a.ours || (a.date !== undefined) - (b.date !== undefined) || a.col - b.col;
     });
   }
 
@@ -282,8 +306,14 @@ var Clock = (function () {
   }
 
   function headerRow(table, where) {
-    for (var r = 0; r < Math.min(table.rows.length, 30); r++) if (readTime(textAt(table, where, r))) return r - 1;
-    return -1;
+    var first = 0, r;
+    while (first < table.rows.length && !readTime(textAt(table, where, first))) first++;
+    // The first rows of data may hold no time ("NA", or a year the page cannot read), so look above them.
+    for (r = first - 1; r >= 0; r--) {
+      var cell = (table.rows[r][where.col] || '').trim();
+      if (/[a-z\u00c0-\uffff]/i.test(cell) && !/^[-+]?\d/.test(cell) && !/^(n\/?a|nan|nat|null|nil|none|unknown)$/i.test(cell)) return r;
+    }
+    return first < 30 ? first - 1 : -1;
   }
   function headerOf(table, where) {
     var r = headerRow(table, where);
@@ -471,31 +501,37 @@ var Clock = (function () {
     var columns = timeColumns(table);
     if (!columns.length) return { verdict: 'notime', blocks: [], columns: columns, table: table };
     var where = columns.filter(function (x) { return x.id === String(options.col); })[0] || columns[0];
-    var column = readColumn(table, where, options.order), at = [], r, blank = 0, dayStart = 0, hourZero = 0;
-    var usable = function (r) { return column.wall[r] === column.wall[r] && !part(column.cells[r], 'zone'); };
+    var column = readColumn(table, where, options.order), at = [], r;
+    var marked = [];
     for (r = 0; r < column.wall.length; r++) {
-      if (!usable(r)) continue;
-      at.push(r);
-      if (hourOf(column.wall[r]) === 0) hourZero++;
-      if (column.wall[r] % DAY === 0) dayStart++;
+      if (column.wall[r] === column.wall[r]) (part(column.cells[r], 'zone') ? marked : at).push(r);
     }
     // Many cells at exactly 00:00 mean "no time given", not midnight.
-    if (dayStart > at.length * 0.03 && dayStart > hourZero * 0.6) {
-      blank = dayStart;
-      at = at.filter(function (r) { return column.wall[r] % DAY !== 0; });
-    }
+    var timed = function (list) {
+      var start = list.filter(function (r) { return column.wall[r] % DAY === 0; }).length;
+      var zero = list.filter(function (r) { return hourOf(column.wall[r]) === 0; }).length;
+      return start > list.length * 0.03 && start > zero * 0.6 ? list.filter(function (r) { return column.wall[r] % DAY !== 0; }) : list;
+    };
+    var named = null, blank = at.length + marked.length;
+    at = timed(at); marked = timed(marked);
+    blank -= at.length + marked.length;
     var result = { verdict: 'ok', blocks: [], columns: columns, column: column, table: table, at: at,
-      zoned: column.zoned, blank: blank, unread: column.unread };
+      zoned: marked.length, blank: blank, unread: column.unread };
+    if (marked.length) {
+      result.marks = marksIn(column, marked, at.length);
+      named = at.length ? 'marks' : 'zoned';
+    }
     if (at.length < LIMITS.minRows) {
-      result.verdict = column.zoned > at.length ? 'zoned' : 'few';
+      result.verdict = named || 'few';
       return result;
     }
 
-    var hours = at.map(function (r) { return hourOf(column.wall[r]); });
+    var dayOf = function (r) { return Math.floor(column.wall[r] / DAY); };
+    var hours = at.map(function (r) { return hourOf(column.wall[r]); }), days = at.map(dayOf);
     var cuts = [0].concat(findCuts(table, column, at), [at.length]);
     if (cuts.length > LIMITS.maxCuts) cuts = [0, at.length];
 
-    var found = search(hours, cuts, cuts.length > LIMITS.pairCuts ? 'files' : 'runs');
+    var found = search(hours, cuts, cuts.length > LIMITS.pairCuts ? 'files' : 'runs', undefined, days);
     if (!found.blocks.length) {
       // No run of rows is off. Rows of several files may be mixed, as after sorting by time.
       var mixed = byLabel(table, column, at, columns);
@@ -507,7 +543,7 @@ var Clock = (function () {
         var weak = search(hours, cuts, cuts.length > LIMITS.pairCuts ? 'files' : 'runs', hinted);
         if (weak.blocks.length) found = weak;
         else mixed = byLabel(table, column, at, columns, hinted);
-        result.unsure = !!(weak.blocks.length || mixed.found);
+        if (weak.blocks.length || mixed.found) result.why = 'city';
       }
       if (mixed.found) { found = mixed.found; result.at = at = mixed.at; }
     }
@@ -516,7 +552,7 @@ var Clock = (function () {
     result.rest = { n: sum(rest), counts: rest, profile: profile(rest) };
     result.flagged = found.flagged;
     result.blocks = found.blocks;
-    if (!result.blocks.length && quietest(profile(rest)) >= LIMITS.quietShare) result.verdict = 'flat';
+    if (!result.blocks.length) result.verdict = named || (quietest(profile(rest)) >= LIMITS.quietShare ? 'flat' : 'ok');
     if (result.blocks.length) {
       result.verdict = 'blocks';
       result.blocks.forEach(function (b) {
@@ -526,6 +562,15 @@ var Clock = (function () {
         b.scattered = !!found.label;
         b.label = found.label ? found.label(b) : labelOf(table, column, at, b);
       });
+      // A firm alarm needs borders that can be seen, and enough days on both sides of them.
+      days = at.map(dayOf);
+      var others = distinct(days.filter(function (d, i) { return !result.flagged[i]; }), 0, Infinity);
+      result.blocks.forEach(function (b) {
+        b.why = result.why || (others < LIMITS.fewDays || distinct(days, b.from, b.to) < LIMITS.fewDays ? 'days' : b.seen ? '' : 'edges');
+        b.firm = !b.why;
+      });
+      result.unsure = !result.blocks.some(function (b) { return b.firm; });
+      result.why = result.unsure ? result.blocks[0].why : '';
     }
     return result;
   }
@@ -536,9 +581,9 @@ var Clock = (function () {
    *   'files'   many files: each is judged alone, then odd neighbours are joined
    *   'labels'  groups of mixed rows: judged alone, more strictly, and never joined
    */
-  function search(hours, cuts, mode, test) {
+  function search(hours, cuts, mode, test, days) {
     var n = hours.length, flagged = new Uint8Array(n), blocks = [], found, i, x;
-    while (blocks.length < LIMITS.maxBlocks && (found = nextBlock(hours, cuts, flagged, mode, test))) {
+    while (blocks.length < LIMITS.maxBlocks && (found = nextBlock(hours, cuts, flagged, mode, test, days))) {
       for (i = found.from; i < found.to; i++) flagged[i] = 1;
       blocks.push(found);
     }
@@ -566,6 +611,30 @@ var Clock = (function () {
       blocks.splice(i--, 1);
     }
     return { blocks: blocks, flagged: flagged, hours: hours, cuts: mode === 'labels' ? cuts : null };
+  }
+
+  /**
+   * Rows that name their zone need no rhythm: they can be converted exactly.
+   *   list    their rows          names   the marks they carry, the commonest first
+   *   plain   how many rows carry none
+   *   mixed   the marks cannot all be one place in summer and in winter
+   */
+  function marksIn(column, list, plain) {
+    var kinds = {}, lo = Infinity, hi = -Infinity;
+    list.forEach(function (r) {
+      var name = part(column.cells[r], 'zone').toUpperCase().replace(/^Z$/, 'UTC'), m = markOf(column.cells[r]);
+      kinds[name] = (kinds[name] || 0) + 1;
+      lo = Math.min(lo, m); hi = Math.max(hi, m);
+    });
+    return { list: list, rows: list.length, plain: plain, mixed: plain > 0 || hi - lo > 60,
+      names: Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; }) };
+  }
+
+  /** How many different days, counted only as far as it matters. */
+  function distinct(days, from, to) {
+    var seen = {}, n = 0;
+    for (var i = from; i < Math.min(to, days.length) && n < 30; i++) if (!seen[days[i]]) { seen[days[i]] = 1; n++; }
+    return n;
   }
 
   function judge(match, ease, test) { return test ? test(match, ease) : outOfStep(match, false, ease); }
@@ -673,7 +742,7 @@ var Clock = (function () {
     var hours = at.map(function (r) { return hourOf(column.wall[r]); }), flagged = new Uint8Array(at.length);
     for (k = from; k < from + file.rows; k++) flagged[k] = 1;
     var rest = countsOf(hours, 0, at.length, flagged), counts = countsOf(hours, from, from + file.rows);
-    out.at = at; out.flagged = flagged; out.verdict = 'blocks'; out.chosen = index; out.unsure = false;
+    out.at = at; out.flagged = flagged; out.verdict = 'blocks'; out.chosen = index; out.unsure = false; out.why = '';
     out.rest = { n: sum(rest), counts: rest, profile: profile(rest) };
     out.blocks = [{ from: from, to: from + file.rows, rows: file.rows, first: file.first, last: file.last, label: file.label,
       scattered: !contiguous, seen: true, counts: counts, match: compare(counts, rest) }];
@@ -702,7 +771,7 @@ var Clock = (function () {
   function sum(a) { return a.reduce(function (s, x) { return s + x; }, 0); }
   function minus(a, b) { return a.map(function (x, i) { return x - b[i]; }); }
 
-  function nextBlock(hours, cuts, flagged, mode, test) {
+  function nextBlock(hours, cuts, flagged, mode, test, days) {
     var n = hours.length, total = countsOf(hours, 0, n, flagged), rows = sum(total), best = null, i, j;
     var part = [];
     for (i = 0; i + 1 < cuts.length; i++) part.push(countsOf(hours, cuts[i], cuts[i + 1], flagged));
@@ -722,7 +791,7 @@ var Clock = (function () {
       }
     }
     if (test || mode === 'labels' || mode === 'files' && best) return best;
-    var loose = freeBlock(hours, flagged, total);
+    var loose = freeBlock(hours, flagged, total, days);
     if (loose && cuts.length > 2) loose = settle(loose, hours, cuts, flagged, total);
     if (loose && (!best || loose.score > best.score * 1.12 + 25)) return loose;
     return best;
@@ -780,7 +849,7 @@ var Clock = (function () {
   }
 
   /** Best run of rows at any border, for tables that show no border at all. */
-  function freeBlock(hours, flagged, total) {
+  function freeBlock(hours, flagged, total, days) {
     var n = hours.length, best = null, k;
     for (k = -11; k <= 12; k++) {
       if (Math.abs(k) < LIMITS.minShift) continue;
@@ -796,13 +865,29 @@ var Clock = (function () {
         if (sum(base) < LIMITS.minPart) { run = null; break; }
         if (same) break;
       }
-      if (!run || run.to - run.from > sum(total) * LIMITS.maxShare) continue;
+      if (!run || run.to - run.from > sum(total) * LIMITS.maxShare || run.to - run.from < n * LIMITS.looseShare) continue;
       var m = compare(countsOf(hours, run.from, run.to), base), score = m.gain * m.n;
-      if (outOfStep(m, true) && (!best || score > best.score)) {
+      if (outOfStep(m, true) && (!best || score > best.score) && distinct(days, run.from, run.to) >= LIMITS.looseDays) {
         best = { from: run.from, to: run.to, score: score, seen: false, early: run.early, late: run.late };
       }
     }
-    return best;
+    return best && standsOut(best, hours, flagged, total) ? best : null;
+  }
+
+  /**
+   * Some tables are patchy by nature: rows kept driver by driver, or shift by shift. There a
+   * run that is unlike the rest means little. It must differ far more than other runs of its
+   * own length do, counted without what chance alone would give.
+   */
+  function standsOut(block, hours, flagged, total) {
+    var size = block.to - block.from, free = [], other = [], i, k;
+    var rest = minus(total, countsOf(hours, block.from, block.to)), beyondLuck = function (c) { return compare(c, rest).before - 12 / size; };
+    for (i = 0; i < hours.length; i++) if (!flagged[i] && (i < block.from || i >= block.to)) free.push(hours[i]);
+    k = Math.min(60, Math.floor(free.length / size));
+    if (k < 4) return true;   // too few runs of this length to know what is usual here
+    for (i = 0; i < k; i++) { var start = Math.floor(i * free.length / k); other.push(beyondLuck(countsOf(free, start, Math.min(free.length, start + size)))); }
+    other.sort(function (a, b) { return a - b; });
+    return beyondLuck(countsOf(hours, block.from, block.to)) > LIMITS.patchy * other[Math.floor(k * 0.8)];
   }
 
   /** Heaviest run (Kadane), plus how far each edge could move at little cost. */
@@ -892,18 +977,26 @@ var Clock = (function () {
    *   { from: 'utc', zone: 'Asia/Muscat', side: 'rest' }  the other rows are UTC instead
    *   { hours: 5 }                                   the block runs 5 hours ahead, take them off
    *   null                                           leave it alone
+   *
+   * `exact` holds what needs no rhythm, each a zone name to convert to:
+   *   marks   rows that name their own zone
+   *   whole   every other row, when the person knows that all of it is UTC
+   *
    * Returns { cells, walls, changed }. The table itself is never touched. `walls` has the
    * same times as numbers. When date and time sat in two columns, the new one holds both.
    * `tag` and `untitled` put the new heading in another language.
    */
-  function repair(result, choices, tag, untitled) {
-    var moved = movesOf(result, choices);
+  function repair(result, choices, tag, untitled, exact) {
+    var moved = movesOf(result, choices, exact);
     return rewrite(result.table, result.column, function (r) { return moved[r]; }, tag, untitled);
   }
 
   /** Which rows move, and by which choice. */
-  function movesOf(result, choices) {
+  function movesOf(result, choices, exact) {
     var at = result.at, moved = {};
+    exact = exact || {};
+    if (exact.whole) at.forEach(function (r) { moved[r] = { from: 'utc', zone: exact.whole }; });
+    if (exact.marks && result.marks) result.marks.list.forEach(function (r) { moved[r] = { zone: exact.marks, mark: true }; });
     result.blocks.forEach(function (b, i) {
       var c = choices[i], j;
       if (!c) return;
@@ -920,8 +1013,14 @@ var Clock = (function () {
       var old = textAt(table, col, r), w = col.wall[r], c = w === w ? choice(r) : null;
       if (r === col.head) return ((row[col.col] || '').trim() || untitled || 'Time') + ' (' + (tag || 'repaired') + ')';
       if (!c) return col.late && w === w ? writeTime(col.cells[r], w, col.order, col.padded) : old;
+      var mark = markOf(col.cells[r]);
+      if (mark === null && c.mark) return old;   // another time in the same row, which names no zone
+      if (mark !== null) {
+        if (!c.zone) return old;
+        w -= mark * 60000;
+      }
       walls[r] = c.zone ? w + offsetAt(c.zone, w) * 60000 : w - c.hours * HOUR;
-      var next = writeTime(col.cells[r], walls[r], col.order, col.padded);
+      var next = writeTime(col.cells[r], walls[r], col.order, col.padded, mark !== null);
       if (next !== old) changed++;
       return next;
     });
@@ -975,7 +1074,7 @@ var Clock = (function () {
    */
   function repairAll(result, choices, options) {
     options = options || {};
-    var moved = movesOf(result, choices), pieces = result.table.pieces, out = [];
+    var moved = movesOf(result, choices, options), pieces = result.table.pieces, out = [];
     if (!pieces) pieces = [{ name: '', table: result.table, column: result.column, columns: result.columns }];
     var inPiece = pieces.map(function () { return {}; });
     Object.keys(moved).forEach(function (r) {
@@ -995,6 +1094,19 @@ var Clock = (function () {
     return out;
   }
   function othersOf(p) { return p.columns.filter(function (c) { return c.id !== p.column.id && !c.ours; }); }
+
+  /** When nine tenths of these times happen, in minutes of the day: { start, end }. */
+  function dayOfWork(walls) {
+    var counts = new Array(24).fill(0), dawn = 0, best = Infinity, h;
+    walls.forEach(function (w) { counts[hourOf(w)]++; });
+    for (h = 0; h < 24; h++) {
+      var s = counts[h] + counts[mod24(h + 1)] + counts[mod24(h + 2)] + counts[mod24(h + 3)];
+      if (s < best) { best = s; dawn = h + 2; }
+    }
+    var minutes = walls.map(function (w) { return ((w - dawn * HOUR) % DAY + DAY) % DAY / 60000; }).sort(function (a, b) { return a - b; });
+    var tenth = function (q) { return Math.round((minutes[Math.floor((minutes.length - 1) * q)] + dawn * 60) % 1440); };
+    return { start: tenth(0.05), end: tenth(0.95) };
+  }
 
   /** Names of the other time columns that `also` would repair. */
   function otherTimes(result) {
@@ -1041,7 +1153,7 @@ var Clock = (function () {
 
   return { readTable: readTable, timeColumns: timeColumns, readTime: readTime, analyse: analyse, range: range,
     utcFit: utcFit, repair: repair, toCSV: toCSV,
-    joinFiles: joinFiles, repairAll: repairAll, otherTimes: otherTimes, csvOf: csvOf, setEdges: setEdges, choose: choose, offsetAt: offsetAt, hourOf: hourOf,
+    joinFiles: joinFiles, repairAll: repairAll, otherTimes: otherTimes, csvOf: csvOf, dayOfWork: dayOfWork, setEdges: setEdges, choose: choose, offsetAt: offsetAt, hourOf: hourOf,
     compare: compare, LIMITS: LIMITS };
 })();
 

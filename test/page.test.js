@@ -148,6 +148,32 @@ visit('the summary to send back says what was found, and nothing from the table'
   assert.doesNotMatch(sent, /Queens|2026|13\.53|1,402/);
 });
 
+visit('rows that name their zone are converted exactly, and a whole table in UTC too', {}, async ({ page, text, paste, clip }) => {
+  const local = sample.map((c, i) => i && c[0] === 'Queens' ? [c[0], move(c[1], -5), c[2]] : c);
+  await paste(sample.map((c, i) => i && c[0] === 'Queens' ? [c[0], c[1] + ' UTC', c[2]] : i ? local[i] : c));
+  assert.equal(await text('#verdict h2'), 'Some rows name their own zone.');
+  assert.match(await text('#extra'), /3,500 with a time/);
+  assert.ok(await page.isHidden('#take'), 'nothing before the answer');
+  await page.selectOption('#zone', 'America/New_York');
+  await page.click('#copy');
+  let out = (await clip()).split('\n');
+  assert.equal(out[0], 'Sold at (repaired, New York)');
+  assert.deepEqual(out.slice(1), local.slice(1).map(c => c[1]));
+  await page.uncheck('#marks');
+  assert.ok(await page.isHidden('#take'));
+  await page.click('#again');
+  await paste(local.map((c, i) => i ? [c[0], move(c[1], 5), c[2]] : c));
+  assert.equal(await text('#verdict h2'), 'No part stands out.');
+  await page.selectOption('#zone', 'America/New_York');
+  assert.ok(await page.isHidden('#take'), 'choosing a city alone changes nothing');
+  await page.check('#inUtc');
+  await page.click('#lang');
+  assert.doesNotMatch(await text('main'), /undefined|NaN|\[object/);
+  await page.click('#copy');
+  out = (await clip()).split('\n');
+  assert.deepEqual(out.slice(1), local.slice(1).map(c => c[1]));
+});
+
 visit('files that cannot be read say why', {}, async ({ text, open }) => {
   await open([{ name: 'photo.xls', mimeType: '', buffer: Buffer.concat([Buffer.from([0xD0, 0xCF, 0x11, 0xE0]), Buffer.alloc(600)]) }]);
   assert.match(await text('#trouble'), /^photo\.xls could not be read/);

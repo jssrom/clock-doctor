@@ -157,6 +157,30 @@ test('the menu may show a weak sign, but the quiet check never does', () => {
   assert.ok(weak > 0);
 });
 
+test('marks that disagree are said after a paste, until they are repaired', () => {
+  const mixed = local.map((c, i) => i && c[0] === 'Queens' ? [c[0], lines[i][1] + ' UTC', c[2]] : c), g = open(texts(mixed));
+  g.paste(1402, 700);
+  assert.match(g.log.toasts[0], /^Some rows name their own zone\. Open the ClockDoctor menu/);
+  g.script.checkTheClock();
+  assert.equal(g.log.sidebars, 1);
+  const d = g.run.readForSidebar(), r = Clock.analyse({ rows: d.rows, delim: '\t' }), [file] = Clock.repairAll(r, [], { marks: NY, tag: 'repaired, New York' });
+  const { column: c, cells, walls } = file.columns[0], moved = [];
+  cells.forEach((x, i) => { if (i !== c.head && x !== d.rows[i][c.col]) moved.push([i, x, walls[i]]); });
+  const done = g.run.writeColumns({ id: d.id, changed: file.changed, columns: [{ col: c.col, date: null, watch: [{ col: c.col, old: d.rows.map(x => x[c.col]) }], moved, head: c.head, heading: cells[c.head] }] });
+  assert.deepEqual({ ...done }, { ok: true, column: 'C', changed: 700 });
+  assert.equal(g.grid[0][2].v, 'Sold at (repaired, New York)');
+  g.grid.forEach((x, i) => { if (i) assert.equal(x[2].v, local[i][1]); });
+  g.log.toasts.length = 0;
+  g.paste(1402, 700);
+  g.script.checkTheClock();
+  assert.deepEqual([g.log.toasts, g.log.sidebars], [['No part stands out.'], 1]);
+  // Every row in UTC is no mix: one line from the menu, silence after a paste.
+  const all = open(texts(local.map((x, i) => i ? [x[0], x[1] + 'Z', x[2]] : x)));
+  all.paste(2, 700);
+  all.script.checkTheClock();
+  assert.match(all.log.toasts.join('|'), /^These times already say their zone\.[^|]*$/);
+});
+
 test('installing is one file, limited to one spreadsheet, with the page inside', () => {
   const code = fs.readFileSync(path.join(__dirname, '../addon/Code.gs'), 'utf8');
   assert.match(code.slice(0, 120), /^\/\*\*[^]*@OnlyCurrentDoc[^]*\*\//);

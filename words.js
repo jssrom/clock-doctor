@@ -6,7 +6,11 @@ var WORDS = (function () {
   // Keeps a Latin name or a date in its own order inside Arabic text.
   function own(s) { return '\u2068' + s + '\u2069'; }
 
+  /** Zone marks, at most four of them. */
+  function few(names) { return names.slice(0, 4).concat(names.length > 4 ? '…' : []); }
+
   /* ---------- English ---------- */
+  function list(names) { return few(names).join(', '); }
   function some(x, word) { return n(x) + ' ' + word + (x === 1 ? '' : 's'); }
   function span(min) {
     var h = Math.floor(min / 60), m = Math.round(min % 60);
@@ -72,6 +76,8 @@ var WORDS = (function () {
     },
     weak: function (line) { return 'A weak sign: ' + line.charAt(0).toLowerCase() + line.slice(1); },
     weakText: function (city) { return 'This is less certain than a normal alarm. It was looked for because it matches the gap between ' + city + ' and UTC. People who keep different hours could look the same, so check one row you know before you use the result.'; },
+    weakDays: 'These rows cover only a few days. A busy weekend, or one event, can look the same, so check one row you know before you use the result.',
+    weakEdges: 'Nothing in the table marks where these rows begin and end. People who stay up late for a while could look the same, so check one row you know before you use the result.',
     whereMost: 'Where were most of these rows recorded?',
     sharper: function (city) { return 'The check is sharper when it knows the city. This time it used ' + city + '.'; },
     filesTitle: 'Compare the files yourself',
@@ -94,11 +100,22 @@ var WORDS = (function () {
     few: function (k, min) { return ['Too few rows to tell.', 'It takes at least ' + min + ' rows with a date and a time. This column has ' + n(k) + '.']; },
     flat: function () { return ['These times have no night in them.', 'The rows are spread around the clock, so there is no rhythm to compare. Machines and round-the-clock services cannot be checked this way.']; },
     notime: function () { return ['No date with a time was found.', 'The time column should look like 2026-11-03 17:32, 03/11/2026 5:32 PM or 3 Nov 2026 17:32. A date column and a time column work too.']; },
-    zoned: function () { return ['These times already say their zone.', 'They end in Z, UTC or an offset such as +04:00, so there is nothing to guess.']; },
+    zoned: function (k, min, m) {
+      return m.mixed ? ['These times name different zones.', 'The marks are ' + list(m.names) + '. Nothing has to be guessed: choose a city, and every row is converted exactly.']
+        : ['These times already say their zone.', 'They say ' + list(m.names) + ', so there is nothing to guess. To see them on a city\'s clock, choose the city, and every row is converted exactly.'];
+    },
+    marks: function (k, min, m) {
+      return ['Some rows name their own zone.', some(m.rows, 'row') + (m.rows === 1 ? ' says ' : ' say ') + list(m.names) + ', and the other ' + n(m.plain) + (m.plain === 1 ? ' says' : ' say') + ' nothing. Rows that name their zone are converted exactly, with no guessing.'];
+    },
+    whereMarks: 'On which city\'s clock should the column be?',
+    bring: function (k, city) { return 'Bring the ' + n(k) + (k === 1 ? ' row that names its' : ' rows that name their') + ' zone to ' + city + ' time.'; },
+    wholeQ: 'What do these times show?', plainQ: 'What do the rows without a zone show?',
+    asCity: function (city, a, b) { return city + ' time' + (a ? '. Nine in ten rows then fall between ' + a + ' and ' + b : '') + '.'; },
+    asUtc: function (city, a, b) { return 'UTC' + (a ? '. In ' + city + ' that is between ' + a + ' and ' + b : '') + '.'; },
     repaired: function (k) { return some(k, 'row') + ' repaired. Your old column stays as it is, and the new one goes beside it.'; },
     needOrder: 'Say how the dates are written, because some repairs cross midnight.',
     nothing: 'Nothing is changed until you answer.',
-    noteZoned: function (k) { return some(k, 'row') + ' already ' + (k === 1 ? 'says its' : 'say their') + ' own zone. Left out, and never changed.'; },
+    noteZoned: function (k) { return some(k, 'row') + ' already ' + (k === 1 ? 'says its' : 'say their') + ' own zone, and took no part in the comparison.'; },
     noteBlank: function (k) { return some(k, 'row') + (k === 1 ? ' says' : ' say') + ' exactly 00:00, which usually means that no time was recorded. Left out, and never changed.'; },
     noteUnread: function (k) { return some(k, 'cell') + ' in this column could not be read as a time.'; },
     noteMixed: 'Some dates here are written day first and others month first. Check the dates near midnight by hand.',
@@ -138,6 +155,7 @@ var WORDS = (function () {
     var tail = x % 100;
     return n(x) + ' ' + (tail >= 3 && tail <= 10 ? forms[2] : tail >= 11 ? forms[3] : forms[4]);
   }
+  function listAr(names) { return few(names).map(own).join('، '); }
   function rows(x) { return count(x, ['صف واحد', 'صفان', 'صفوف', 'صفًا', 'صف']); }
   function rowsOf(x) { return count(x, ['صف واحد', 'صفين', 'صفوف', 'صفًا', 'صف']); }
   function hoursAr(x, subject) { return count(x, ['ساعة واحدة', subject ? 'ساعتان' : 'ساعتين', 'ساعات', 'ساعة', 'ساعة']); }
@@ -210,6 +228,8 @@ var WORDS = (function () {
     },
     weak: function (line) { return 'إشارة ضعيفة: ' + line; },
     weakText: function (city) { return 'هذا أقل يقينًا من التنبيه المعتاد. بحثت الصفحة عنه لأنه يطابق الفرق بين ' + city + ' وتوقيت UTC. وقد يبدو مثله أناس لهم ساعات مختلفة، فراجع صفًا تعرف وقته الحقيقي قبل أن تعتمد النتيجة.'; },
+    weakDays: 'هذه الصفوف تغطي أيامًا قليلة فقط. وقد يبدو مثلها عطلة مزدحمة أو مناسبة واحدة، فراجع صفًا تعرف وقته الحقيقي قبل أن تعتمد النتيجة.',
+    weakEdges: 'لا شيء في الجدول يدل على أول هذه الصفوف وآخرها. وقد يبدو مثلها أناس يسهرون فترة من الزمن، فراجع صفًا تعرف وقته الحقيقي قبل أن تعتمد النتيجة.',
     whereMost: 'أين سُجّل معظم هذه الصفوف؟',
     sharper: function (city) { return 'الفحص أدق حين يعرف المدينة. هذه المرة استعمل ' + city + '.'; },
     filesTitle: 'قارن الملفات بنفسك',
@@ -235,11 +255,22 @@ var WORDS = (function () {
       return ['لم أجد تاريخًا ومعه وقت.', 'يجب أن يشبه عمود الوقت أحد هذه الأشكال: ' + own('2026-11-03 17:32') + ' أو ' + own('03/11/2026 05:32 م') + ' أو ' + own('3 Nov 2026 17:32') +
         '. ويصح أيضًا أن يكون التاريخ في عمود والوقت في عمود آخر.'];
     },
-    zoned: function () { return ['هذه الأوقات مكتوب معها توقيتها.', 'تنتهي بالحرف Z أو بكلمة UTC أو بفرق مثل ' + own('+04:00') + '، فلا شيء يحتاج إلى تخمين.']; },
+    zoned: function (k, min, m) {
+      return m.mixed ? ['هذه الأوقات مكتوبة بأكثر من توقيت.', 'التوقيت المكتوب بجانبها: ' + listAr(m.names) + '. لا شيء يحتاج إلى تخمين: اختر مدينة، فيُحوَّل كل صف بدقة.']
+        : ['هذه الأوقات مكتوب معها توقيتها.', 'التوقيت المكتوب بجانبها: ' + listAr(m.names) + '، فلا شيء يحتاج إلى تخمين. إن أردت أن تراها بتوقيت مدينة، فاختر المدينة، ويُحوَّل كل صف بدقة.'];
+    },
+    marks: function (k, min, m) {
+      return ['بعض الصفوف مكتوب معها توقيتها.', 'صفوف كُتب معها ' + listAr(m.names) + ': ' + n(m.rows) + '. صفوف لم يُكتب معها شيء: ' + n(m.plain) + '. ما كُتب معه توقيته يُحوَّل بدقة، بلا تخمين.'];
+    },
+    whereMarks: 'بتوقيت أي مدينة تريد العمود؟',
+    bring: function (k, city) { return 'حوّل الصفوف المكتوب معها توقيتها (' + n(k) + ') إلى توقيت ' + city + '.'; },
+    wholeQ: 'بأي توقيت كُتبت هذه الأوقات؟', plainQ: 'بأي توقيت كُتبت الصفوف التي لا توقيت معها؟',
+    asCity: function (city, a, b) { return 'بتوقيت ' + city + (a ? '. تسعة من كل عشرة صفوف تقع إذن بين ' + a + ' و' + b : '') + '.'; },
+    asUtc: function (city, a, b) { return 'بتوقيت UTC' + (a ? '. وهذا في ' + city + ' بين ' + a + ' و' + b : '') + '.'; },
     repaired: function (k) { return 'صُحّح ' + rows(k) + '. العمود القديم يبقى كما هو، والجديد يُضاف بجانبه.'; },
     needOrder: 'حدد كيف كُتبت التواريخ، لأن التصحيح قد ينقل بعض الصفوف إلى يوم آخر.',
     nothing: 'لن يتغير شيء قبل أن تجيب.',
-    noteZoned: function (k) { return 'صفوف مكتوب معها توقيتها: ' + n(k) + '. لم تدخل في الفحص ولن تتغير.'; },
+    noteZoned: function (k) { return 'صفوف مكتوب معها توقيتها: ' + n(k) + '. لم تدخل في المقارنة.'; },
     noteBlank: function (k) { return 'صفوف وقتها 00:00 بالضبط: ' + n(k) + '. هذا يعني غالبًا أن الوقت لم يُسجَّل، فلم تدخل في الفحص ولن تتغير.'; },
     noteUnread: function (k) { return 'خلايا في هذا العمود تعذّرت قراءتها كوقت: ' + n(k) + '.'; },
     noteMixed: 'بعض التواريخ هنا تبدأ باليوم وبعضها بالشهر. راجع بنفسك التواريخ القريبة من منتصف الليل.',

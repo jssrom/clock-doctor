@@ -362,3 +362,105 @@ test('the name of the weekday moves with the date', () => {
     assert.deepEqual([f.changed, f.cells[1401]], [700, write(2026, 10, 31, 22, 30)], name);
   }
 });
+
+/* A busy city: thousands of rows a day, commuters on weekdays and late nights at the weekend. */
+function busyCity(days, perDay) {
+  const week = [2, 1, 1, 1, 1, 3, 6, 8, 8, 5, 4, 4, 5, 5, 6, 8, 10, 11, 11, 9, 8, 7, 5, 3], end = [9, 9, 8, 6, 4, 1, 1, 1, 2, 3, 4, 5, 5, 5, 5, 5, 6, 7, 8, 9, 8, 8, 9, 10];
+  const out = [];
+  for (let d = 0; d < days; d++) {
+    const w = d % 7, line = h => w === 5 && h >= 18 || w === 6 || w === 0 && h < 6 ? end[h] * 1.4 : week[h], all = Array.from({ length: 24 }, (_, h) => line(h)).reduce((a, b) => a + b);
+    for (let h = 0; h < 24; h++) for (let i = 0, n = Math.round(line(h) / all * perDay); i < n; i++) out.push([Date.UTC(2026, 5, 7 + d) + h * 36e5 + Math.floor(i * 3600 / n) * 1e3, d]);
+  }
+  return out;
+}
+const written = t => new Date(t).toISOString().slice(0, 19).replace('T', ' ');
+
+test('busy Saturday nights are not a wrong clock', () => {
+  const rows = busyCity(28, 2500).map(([t]) => written(t));
+  assert.equal(Clock.analyse(Clock.readTable('Time\n' + rows.join('\n'))).verdict, 'ok');
+});
+
+test('a part that covers only a few days is a weak sign, never a firm one', () => {
+  const at = (days, first, h) => Array.from({ length: 700 }, (_, i) => written(Date.UTC(2026, 9, first + i % days) + (9 + (i * 7 % 13) + h) * 36e5 + i * 1000)).sort();
+  const table = days => Clock.readTable('Time\n' + at(30, 1, 0).concat(at(30, 1, 0), at(days, 1, 8)).join('\n'));
+  const two = Clock.analyse(table(2)), many = Clock.analyse(table(30));
+  assert.deepEqual([two.blocks.length, two.unsure, two.why, two.blocks[0].firm], [1, true, 'days', false]);
+  assert.deepEqual([many.blocks.length, many.unsure, many.blocks[0].firm], [1, false, true]);
+});
+
+test('zone marks are read, and ones with two meanings are not', () => {
+  const back = (cell, zone) => { const r = Clock.analyse(Clock.readTable('Time\n' + Array(3).fill(cell).join('\n'))); return Clock.repair(r, [], 'x', '', { marks: zone }).cells[1]; };
+  const same = { '2026-11-03T17:32:00Z': '2026-11-03T21:32:00', '2026-11-03 17:32 EST': '2026-11-04 02:32', '2026-07-03 17:32 EDT': '2026-07-04 01:32', '2026-11-03 17:32+04': '2026-11-03 17:32',
+    '2026-11-03 5:32 PM UTC+1': '2026-11-03 8:32 PM', '2026-11-03T17:32:00.250+0530': '2026-11-03T16:02:00.250', '3 Nov 2026 17:32 GMT': '3 Nov 2026 21:32', '2026-11-03 17:32:00 UTC': '2026-11-03 21:32:00' };
+  for (const [cell, want] of Object.entries(same)) assert.equal(back(cell, 'Asia/Muscat'), want, cell);
+  for (const name of ['CST', 'IST', 'BST', 'AST']) assert.equal(Clock.readTime('2026-11-03 17:32 ' + name), null, name);
+});
+
+test('one column with US Eastern and UTC in it comes out on one clock, exactly', () => {
+  const real = Array.from({ length: 900 }, (_, i) => Date.UTC(2026, 9, 1) + i * 5417e3);   // moments, across the end of summer time
+  const local = t => written(t + Clock.offsetAt(NY, t) * 6e4), summer = t => Clock.offsetAt(NY, t) === -240;
+  const cell = (t, i) => i % 3 === 0 ? written(t) + ' UTC' : i % 3 === 1 ? local(t) + (summer(t) ? ' EDT' : ' EST') : local(t);
+  const r = Clock.analyse(Clock.readTable('Time,Host\n' + real.map((t, i) => cell(t, i) + ',web' + i % 4).join('\n')));
+  assert.deepEqual([r.verdict, r.marks.rows, r.marks.plain, r.marks.mixed], ['marks', 600, 300, true]);
+  assert.equal(r.marks.names[0], 'UTC');
+  const f = Clock.repair(r, [], 'repaired, New York', '', { marks: NY });
+  assert.deepEqual(f.cells, ['Time (repaired, New York)', ...real.map(local)]);
+  assert.equal(f.changed, 600);
+  // The same rows when the ones without a mark are UTC too.
+  const u = Clock.analyse(Clock.readTable('Time,Host\n' + real.map((t, i) => (i % 3 === 2 ? written(t) : cell(t, i)) + ',web').join('\n')));
+  assert.deepEqual(Clock.repair(u, [], 'x', '', { marks: NY, whole: NY }).cells.slice(1), real.map(local));
+  // Once repaired, the new column is the one that is read, and nothing is left to do.
+  const again = Clock.analyse(Clock.readTable('Time,"' + f.cells[0] + '"\n' + real.map((t, i) => cell(t, i) + ',' + f.cells[i + 1]).join('\n')));
+  assert.deepEqual([again.column.name, again.marks], [f.cells[0], undefined]);
+});
+
+test('summer and winter marks of one place are not a mix', () => {
+  const read = (a, b) => Clock.analyse(Clock.readTable('Time\n' + [a, b, a, b].join('\n')));
+  assert.deepEqual([read('2026-07-03 17:32 EDT', '2026-12-03 17:32 EST')].map(r => [r.verdict, r.marks.mixed]), [['zoned', false]]);
+  assert.equal(read('2026-07-03 17:32 EDT', '2026-07-03 21:32 UTC').marks.mixed, true);
+  assert.equal(read('2026-07-03T17:32Z', '2026-07-03T17:32+00:00').marks.mixed, false);
+});
+
+test('a file in UTC marks beside a plain one: only the marked file is rewritten', () => {
+  const rows = branch => [['Time'], ...sample.trim().split('\n').map(l => l.split(',')).filter(c => c[0] === branch).map(c => [c[1]])];
+  const marked = rows('Queens').map((c, i) => i ? [c[0] + 'Z'] : c), plain = rows('Bronx');
+  const joined = Clock.joinFiles([{ name: 'q', rows: marked, delim: ',' }, { name: 'b', rows: plain, delim: ',' }]), r = Clock.analyse(joined);
+  assert.deepEqual([r.verdict, r.marks.rows, r.marks.plain], ['marks', 700, 700]);
+  const out = Clock.repairAll(r, [], { marks: NY });
+  assert.deepEqual(out.map(o => [o.name, o.changed]), [['q', 700]]);
+  assert.equal(marked[1][0], '2026-11-02 05:08Z');
+  assert.equal(out[0].columns[0].cells[1], '2026-11-02 00:08');
+});
+
+/* A dispatcher's book: rows kept driver by driver, and every driver has hours of his own. */
+test('a table that is patchy by nature raises no alarm over one night driver', () => {
+  const rows = [], drivers = [6, 15, 10, 18, 7, 13, 9, 17, 5, 12, 16, 8, 14, 11, 6, 18, 9, 15, 7, 13, 10, 16];
+  const drive = (start, n) => { for (let i = 0; i < n; i++) rows.push(written(Date.UTC(2026, 6, 1 + i * 37 % 90) + (start * 3600 + i * 7919 % (9 * 3600)) * 1e3)); };
+  drivers.forEach((start, i) => { drive(start, 900); if (i === 11) drive(20, 1100); });
+  const r = Clock.analyse(Clock.readTable('Time\n' + rows.join('\n')));
+  assert.deepEqual(r.blocks.map(b => [b.first, b.last]), []);
+});
+
+test('a few hundred odd rows in a very long table are not called a wrong clock', () => {
+  const table = (n, odd) => { const rows = []; for (let i = 0; i < n; i++) rows.push(written(Date.UTC(2026, 6, 1 + i * 37 % 90) + ((i > 5000 && i <= 5000 + odd ? 20 : 8) * 3600 + i * 7919 % (12 * 3600)) * 1e3)); return Clock.analyse(Clock.readTable('Time\n' + rows.join('\n'))); };
+  assert.equal(table(40000, 400).verdict, 'ok');
+  assert.equal(table(40000, 1500).blocks.length, 1);
+});
+
+test('the heading is found above rows that hold no time', () => {
+  const head = (...above) => { const r = Clock.analyse(Clock.readTable([...above, ...Array(5).fill('2026-11-03 17:32,x')].join('\n'))); return [r.column.head, r.column.name]; };
+  assert.deepEqual(head('When,Note'), [0, 'When']);
+  assert.deepEqual(head('When,Note', 'NA,a', 'NA,b'), [0, 'When']);
+  assert.deepEqual(head('begin,Note', '-32767-01-01T00:00:00Z,a'), [0, 'begin']);
+  assert.deepEqual(head('My report', ',', 'When,Note'), [2, 'When']);
+  assert.deepEqual(head(',Note'), [0, '']);
+  assert.deepEqual(head(), [-1, '']);
+  assert.deepEqual(head('When,Note', ...Array(40).fill(',nothing yet')), [0, 'When']);
+});
+
+test('a column with real times goes before one that repeats midnight, and a duration is no time of day', () => {
+  const rows = Array.from({ length: 60 }, (_, i) => ['2026-10-01T00:00:00Z', written(Date.UTC(2026, 9, 1 + i % 20, 9 + i % 9, i)), '2026-10-01', '0:' + p2(20 + i % 30) + ':00']);
+  const names = head => Clock.timeColumns({ rows: [head, ...rows], delim: ',' }).map(c => c.name);
+  assert.deepEqual(names(['Released', 'Updated', 'Date', 'Duration']), ['Updated', 'Released']);
+  assert.deepEqual(names(['Released', 'Updated', 'Date', 'Start']), ['Updated', 'Start', 'Released']);
+});

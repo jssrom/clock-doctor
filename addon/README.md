@@ -1,6 +1,6 @@
 # ClockDoctor in Google Sheets
 
-Adds a **ClockDoctor** menu to one spreadsheet. **Check the clock** looks for a part that is on another country's clock. If all is well, it says so in one line. If not, a sidebar shows the rows, asks where the others were recorded, and adds a repaired column beside the old one. **Compare the files** opens the same sidebar and shows each file's day side by side, for gaps too small to prove. It also checks quietly after a paste of 50 rows or more, and speaks only when something is off.
+Adds a **ClockDoctor** menu to one spreadsheet. **Check the clock** looks for a part that is on another country's clock. If all is well, it says so in one line. If not, a sidebar shows the rows, asks where the others were recorded, and adds a repaired column beside the old one. **Compare the files** opens the same sidebar and shows each file's day side by side, for gaps too small to prove. It also checks quietly after a paste of 50 rows or more, and speaks only when it is sure: a part is clearly on another clock, or some rows name a zone and others do not.
 
 It uses Arabic when your Google account is in Arabic. The sidebar has a language button too.
 
