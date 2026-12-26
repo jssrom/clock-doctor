@@ -3,7 +3,9 @@
  *
  *   npm run test:page          needs Playwright (npm install -g playwright) and Chrome
  *   CHROME=/path/to/chrome     when Chrome is somewhere unusual
- *   BROWSER=webkit             the engine of Safari, or BROWSER=firefox (npx playwright install webkit firefox)
+ *   BROWSER=webkit             the engine of Safari, as an iPhone, or BROWSER=firefox (npx playwright install webkit firefox)
+ *
+ * Playwright cannot allow the clipboard in those two, so there a stand-in takes what is copied.
  */
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
@@ -29,14 +31,21 @@ function workbook(rows, date) {
   }));
 }
 
+const own = process.env.BROWSER && process.env.BROWSER !== 'chromium' ? process.env.BROWSER : '', skip = playwright && (own || chrome) ? false : 'Playwright or Chrome is missing';
+const launch = () => own ? playwright[own].launch() : playwright.chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
+async function visitor(browser, options) {
+  const phone = own === 'webkit' ? { ...playwright.devices['iPhone 15'], defaultBrowserType: undefined } : {};
+  const context = await browser.newContext({ ...phone, viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Muscat', locale: 'en-US', permissions: own ? [] : ['clipboard-read', 'clipboard-write'], acceptDownloads: true, ...options });
+  if (own) await context.addInitScript(() => { let held = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { held = t; }, readText: async () => held } }); });
+  return context;
+}
+
 /** One page, one job. Fails on any script error, any request to the network, or a page wider than the screen. */
 function visit(name, options, job) {
-  const own = process.env.BROWSER && process.env.BROWSER !== 'chromium';
-  test(name, { skip: playwright && (own || chrome) ? false : 'Playwright or Chrome is missing' }, async () => {
-    const browser = own ? await playwright[process.env.BROWSER].launch() : await playwright.chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
+  test(name, { skip }, async () => {
+    const browser = await launch();
     try {
-      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Muscat', locale: 'en-US', permissions: own ? [] : ['clipboard-read', 'clipboard-write'], acceptDownloads: true, ...options });
-      const page = await context.newPage(), errors = [], outside = [];
+      const context = await visitor(browser, options), page = await context.newPage(), errors = [], outside = [];
       page.on('pageerror', e => errors.push(e.message));
       page.on('request', r => { if (!/^(file|blob|data):/.test(r.url())) outside.push(r.url()); });
       await page.goto(PAGE + '#en');
@@ -44,7 +53,10 @@ function visit(name, options, job) {
         page, text: s => page.innerText(s), clip: () => page.evaluate(() => navigator.clipboard.readText()),
         ready: () => page.waitForFunction(() => document.body.getAttribute('aria-busy') === 'false'),
         where: async name => { await page.fill('#city', name); await page.press('#city', 'Enter'); await to.ready(); },
-        paste: async rows => { await page.evaluate(t => { const d = new DataTransfer(); d.setData('text/plain', t); document.getElementById('paste').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, rows.map(r => r.join('\t')).join('\n')); await to.ready(); },
+        paste: async rows => {
+          if (own) { await page.fill('#paste', rows.map(r => r.join('\t')).join('\n')); await page.waitForFunction(() => document.getElementById('idle').hidden); return to.ready(); }
+          await page.evaluate(t => { const d = new DataTransfer(); d.setData('text/plain', t); document.getElementById('paste').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, rows.map(r => r.join('\t')).join('\n')); await to.ready();
+        },
         open: async files => { await page.setInputFiles('#file', files); await page.waitForFunction(() => document.body.hasAttribute('aria-busy')); await to.ready(); },
         save: async () => { const [d] = await Promise.all([page.waitForEvent('download'), page.click('#save')]); return { name: d.suggestedFilename(), data: fs.readFileSync(await d.path()) }; }
       };
@@ -266,7 +278,7 @@ visit('places are found by city or country, in both languages', {}, async ({ pag
   assert.equal(await text('#cityIs b'), 'London time');
 });
 
-test('as an app: it opens with no internet, and takes a file shared from another app', { skip: playwright && chrome ? false : 'Playwright or Chrome is missing' }, async () => {
+test('as an app: it opens with no internet, and takes a file shared from another app', { skip }, async () => {
   const http = require('http'), root = path.join(__dirname, '..'), kinds = { html: 'text/html', js: 'text/javascript', webmanifest: 'application/manifest+json', png: 'image/png' };
   const server = http.createServer((q, s) => {
     const f = path.join(root, new URL(q.url, 'http://x').pathname.replace(/^\/clock-doctor\//, '').replace(/^$/, 'index.html'));
@@ -274,9 +286,9 @@ test('as an app: it opens with no internet, and takes a file shared from another
     s.writeHead(200, { 'content-type': kinds[f.split('.').pop()] || 'text/plain' }); fs.createReadStream(f).pipe(s);
   });
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
-  const home = `http://127.0.0.1:${server.address().port}/clock-doctor/`, browser = await playwright.chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
+  const home = `http://127.0.0.1:${server.address().port}/clock-doctor/`, browser = await launch();
   try {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage(), errors = [];
+    const context = await visitor(browser), page = await context.newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(home + '#en');
     await page.evaluate(() => navigator.serviceWorker.ready);
@@ -302,12 +314,12 @@ test('as an app: it opens with no internet, and takes a file shared from another
   } finally { await browser.close(); server.close(); }
 });
 
-test('the sidebar in Google Sheets: reads, asks, writes, and warns about the spreadsheet\'s own zone', { skip: playwright && chrome ? false : 'Playwright or Chrome is missing' }, async () => {
+test('the sidebar in Google Sheets: reads, asks, writes, and warns about the spreadsheet\'s own zone', { skip }, async () => {
   const { open, toSerial } = require('./fake-sheets.js'), g = open(sample.map((r, i) => [{ v: r[0], f: '' }, i ? { v: toSerial(r[1] + ':00'), f: 'iso' } : { v: r[1], f: '' }, { v: r[2], f: '' }]), { zone: 'Asia/Muscat' });
   g.script.checkTheClock();
-  const browser = await playwright.chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
+  const browser = await launch();
   try {
-    const page = await (await browser.newContext({ viewport: { width: 300, height: 700 }, timezoneId: 'Asia/Muscat' })).newPage(), errors = [];
+    const page = await (await visitor(browser, { viewport: { width: 300, height: 700 } })).newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.exposeFunction('toGoogle', (name, arg) => g.run[name](arg));
     await page.addInitScript(() => {

@@ -1,0 +1,27 @@
+# The page tests in the engines of Safari and Firefox, and a check for people who use a screen
+# reader. Only by hand: most work is tested in Chrome before it is pushed.
+name: Safari and Firefox
+on: workflow_dispatch
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get this version
+        run: git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY" .
+      - name: Get the browsers
+        run: |
+          ls -d /opt/hostedtoolcache/node/*/x64/bin | sort -V | tail -1 >> "$GITHUB_PATH"
+          npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/tools" playwright axe-core
+          echo "NODE_PATH=$RUNNER_TEMP/tools/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/tools/node_modules/.bin/playwright" install --with-deps webkit firefox > /dev/null
+      - name: Safari's engine
+        if: always()
+        run: BROWSER=webkit npm run test:page
+      - name: Firefox
+        if: always()
+        run: BROWSER=firefox npm run test:page
+      - name: Barriers
+        if: always()
+        run: PICTURES=1 node test/audit.js
