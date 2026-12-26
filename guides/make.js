@@ -90,6 +90,22 @@ const pages = {
 <li><b>الفحص الأسبوعي الاختياري:</b> يرسل رسالة واحدة إليك أنت، من حسابك أنت، وفقط حين يجد خللًا.</li>
 <li><b>الاستضافة:</b> الصفحة على GitHub Pages، وقد يسجل GitHub الزيارات كما تفعل أي استضافة.</li></ul>
 <p>للأسئلة: ${L('افتح موضوعًا على GitHub', 'https://github.com/jssrom/clock-doctor/issues')}.</p>` }
+  },
+  terms: {
+    en: { title: 'Terms of use', short: 'Terms of use', body: `
+<p>ClockDoctor is free, for private use and for work. The code is open, under the ${L('MIT license', 'https://github.com/jssrom/clock-doctor/blob/main/LICENSE')}.</p>
+<ul><li><b>Check the result.</b> It finds wrong rows from the rhythm of people, so it can miss some and it can be wrong. Before you use a repaired column for pay, tax or anything that matters, compare a few rows with something you know.</li>
+<li><b>Your data stays yours.</b> It is not sent to anyone. See the <a href="privacy-en.html">privacy page</a>.</li>
+<li><b>No guarantee.</b> It is given as it is. As the license says, the author is not liable for loss that comes from using it.</li>
+<li><b>Changes.</b> It may change or stop at any time. Your files keep working without it.</li></ul>
+<p>For help, ${L('open an issue on GitHub', 'https://github.com/jssrom/clock-doctor/issues')}.</p>` },
+    ar: { title: 'شروط الاستخدام', short: 'شروط الاستخدام', body: `
+<p>ClockDoctor مجاني، للاستخدام الشخصي وللعمل. والبرنامج مفتوح المصدر وفق ${L('رخصة MIT', 'https://github.com/jssrom/clock-doctor/blob/main/LICENSE')}.</p>
+<ul><li><b>راجع النتيجة.</b> تجد الأداة الصفوف الخاطئة من إيقاع الناس، فقد يفوتها بعضها وقد تخطئ. قبل أن تعتمد العمود المصحَّح في الرواتب أو الضرائب أو أي أمر مهم، قارن بضعة صفوف بشيء تعرفه.</li>
+<li><b>بياناتك لك.</b> لا تُرسل إلى أحد. راجع <a href="privacy-ar.html">صفحة الخصوصية</a>.</li>
+<li><b>بلا ضمان.</b> الأداة مقدمة كما هي. وكما تنص الرخصة، لا يتحمل صاحبها خسارة تنتج عن استخدامها.</li>
+<li><b>التغيير.</b> قد تتغير الأداة أو تتوقف في أي وقت، وملفاتك تعمل من دونها.</li></ul>
+<p>للمساعدة: ${L('افتح موضوعًا على GitHub', 'https://github.com/jssrom/clock-doctor/issues')}.</p>` }
   }
 };
 const say = {
@@ -129,7 +145,7 @@ for (const lang of ['en', 'ar']) {
   const t = say[lang], go = `\n<div class="go"><p>${t.pitch}</p><a href="../#${lang}">${t.go}</a></div>`;
   for (const k of Object.keys(pages)) {
     const p = pages[k][lang];
-    save(`${k}-${lang}.html`, page(`${k}-${lang}.html`, lang, p.title, p.body + (k === 'privacy' ? '' : go) + `\n<p style="margin-top:24px"><a href="${lang}.html">${t.all}</a></p>`, p.body.trim().split('</p>')[0]));
+    save(`${k}-${lang}.html`, page(`${k}-${lang}.html`, lang, p.title, p.body + (k === 'privacy' || k === 'terms' ? '' : go) + `\n<p style="margin-top:24px"><a href="${lang}.html">${t.all}</a></p>`, p.body.trim().split('</p>')[0]));
   }
   save(`${lang}.html`, page(`${lang}.html`, lang, t.index, `\n<p>${t.lead}</p>\n<ul class="list">${Object.keys(pages).map(k => `<li><a href="${k}-${lang}.html">${pages[k][lang].short}</a></li>`).join('')}</ul>` + go, t.pitch));
 }

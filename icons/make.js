@@ -6,7 +6,7 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
 const executablePath = process.env.CHROME || '/usr/bin/google-chrome', at = f => path.join(__dirname, f), PAGE = 'file://' + path.join(__dirname, '../index.html#en');
 (async () => {
   const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] }), page = await browser.newPage();
-  for (const [name, size] of [['icon-512.png', 512], ['icon-192.png', 192], ['apple-touch-icon.png', 180]]) {
+  for (const [name, size] of [['icon-512.png', 512], ['icon-192.png', 192], ['apple-touch-icon.png', 180], ['store-128.png', 128], ['store-32.png', 32]]) {
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(`<style>body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>` + logo('#14343b', 0));
     await page.screenshot({ path: at(name) });
@@ -22,6 +22,11 @@ const executablePath = process.env.CHROME || '/usr/bin/google-chrome', at = f =>
     <div class="n" style="color:#ff8f66"><span>Web shop, as exported</span><span>5 hours ahead</span></div>${bars(day, 5, '#ff8f66')}
     <div class="n" style="color:#79bff5"><span>Web shop, repaired</span></div>${bars(day, 0, '#79bff5')}`);
   await page.screenshot({ path: at('preview.png') });
+
+  // The small card in Google's add-on store.
+  await page.setViewportSize({ width: 220, height: 140 });
+  await page.setContent(`<style>body{margin:0;background:#14343b;color:#fff;font:700 21px Inter,"IBM Plex Sans",system-ui,sans-serif;height:140px;display:grid;place-content:center;justify-items:center;gap:8px}svg{width:62px}</style>${logo()}ClockDoctor`);
+  await page.screenshot({ path: at('store-card.png') });
 
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: 'America/New_York', acceptDownloads: true }), p = await phone.newPage();
   await p.goto(PAGE); await p.click('#sample'); await p.waitForSelector('#result:not([hidden])'); await p.waitForTimeout(300);

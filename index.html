@@ -161,7 +161,7 @@ details table{font-size:.8125rem;margin-top:4px}
 #done>h3{margin-top:28px}#done .row{margin-top:12px}#done .row>button{flex:1 1 160px}#done .link{flex:none!important}
 #reply{margin-top:36px}#reply .row{gap:4px 24px}#reply p{margin-top:6px;max-width:62ch}
 #summary{margin:18px 0 12px;padding:14px;border-radius:8px;background:var(--bg);font:inherit;font-size:.9375rem;white-space:pre-wrap;overflow-wrap:anywhere}
-footer{padding-block:20px 40px;font-size:.875rem;color:var(--soft)}
+footer{padding-block:0 40px;font-size:.875rem;color:var(--soft)}
 body.sheet header{padding-block:12px 14px}body.sheet .in{padding-inline:14px}body.sheet main{padding-block:18px 0}body.sheet main h2{font-size:1.3rem}body.sheet table{font-size:.8125rem}body.sheet #take{margin-inline:-14px;padding-inline:14px}body.sheet #steps,body.sheet .brand svg{display:none}
 #report{display:none}
 @media print{body>*{display:none!important}body{background:#fff;color:#000}body>#report{display:block!important;font-size:11pt;padding:0 6mm}#report h1{font-size:20pt}#report h2{font-size:12pt;margin-top:14pt}#report img{width:100%;max-width:130mm;margin-top:8pt}}
@@ -249,7 +249,7 @@ body.sheet header{padding-block:12px 14px}body.sheet .in{padding-inline:14px}bod
     <button id="replyCopy" type="button" data-t="replyCopy"></button><p id="replySaid" class="soft" role="status"></p>
   </section>
 </main>
-<section id="report"></section>
+<footer class="in"><a id="toGuides" href="https://jssrom.github.io/clock-doctor/guides/en.html" data-t="footGuides"></a> · <a id="toPrivacy" href="https://jssrom.github.io/clock-doctor/guides/privacy-en.html" data-t="footPrivacy"></a> · <a id="toTerms" href="https://jssrom.github.io/clock-doctor/guides/terms-en.html" data-t="footTerms"></a></footer><section id="report"></section>
 
 <script id="clockCode">
 /*
@@ -2333,7 +2333,7 @@ var WORDS = (function () {
     repeatTitle: function (d) { return 'You repaired a table like this on ' + d + '.'; }, repeatGo: 'Do the same again', repeatHow: function (city) { return 'Same answer: ' + city + '.'; },
     doneTitle: function (k) { return some(k, 'row') + ' repaired.'; }, picture: 'Picture of before and after', report: 'Report to print or keep', remind: 'Remind me every month', remindDone: 'Open the saved file to add it to your calendar. It repeats every month.',
     nextTitle: 'What next?', undo: 'Undo', undone: 'Taken back. Your own file was never changed. If you saved a copy, delete it.', back: 'Back to the result',
-    stopTitle: 'Stop it from happening again', stopText: function (utc) { return (utc ? 'The system that wrote these rows exports in UTC. ' : 'One of your systems writes another clock. ') + 'Look for a time zone setting in its export, or ask the person who runs it.'; }, stopLink: 'How to do it in Excel, Odoo and Shopify',
+    stopTitle: 'Stop it from happening again', stopText: function (utc) { return (utc ? 'The system that wrote these rows exports in UTC. ' : 'One of your systems writes another clock. ') + 'Look for a time zone setting in its export, or ask the person who runs it.'; }, stopLink: 'How to do it in Excel, Odoo and Shopify', footGuides: 'Guides', footPrivacy: 'Privacy', footTerms: 'Terms',
     calTitle: 'Check the new export in ClockDoctor',
     twice: function (k, first) { return some(k, 'row') + (k === 1 ? ' is an exact copy of another row' : ' are exact copies of other rows') + '. The first is row ' + n(first) + '.'; },
     missing: function (k, days) { return some(k, 'day') + (k === 1 ? ' has' : ' have') + ' no rows, though that weekday usually does: ' + days.join(', ') + (k > days.length ? '…' : '') + '.'; },
@@ -2527,7 +2527,7 @@ var WORDS = (function () {
     repeatTitle: function (d) { return 'صححتَ جدولًا مثل هذا في ' + own(d) + '.'; }, repeatGo: 'كرّر التصحيح نفسه', repeatHow: function (city) { return 'بالجواب نفسه: ' + city + '.'; },
     doneTitle: function (k) { return 'تم التصحيح: ' + rows(k) + '.'; }, picture: 'صورة قبل وبعد', report: 'تقرير للطباعة أو الحفظ', remind: 'ذكّرني كل شهر', remindDone: 'افتح الملف المحفوظ لتضيف الموعد إلى تقويمك. يتكرر كل شهر.',
     nextTitle: 'ماذا بعد؟', undo: 'تراجع', undone: 'تم التراجع. ملفك الأصلي لم يتغير أصلًا. إن كنت قد حفظت نسخة، فاحذفها.', back: 'العودة إلى النتيجة',
-    stopTitle: 'حتى لا يتكرر هذا', stopText: function (utc) { return (utc ? 'النظام الذي كتب هذه الصفوف يصدّر بتوقيت UTC. ' : 'أحد أنظمتك يكتب بتوقيت آخر. ') + 'ابحث عن خيار المنطقة الزمنية عند التصدير، أو اسأل من يدير النظام.'; }, stopLink: 'الطريقة في Excel و Odoo و Shopify',
+    stopTitle: 'حتى لا يتكرر هذا', stopText: function (utc) { return (utc ? 'النظام الذي كتب هذه الصفوف يصدّر بتوقيت UTC. ' : 'أحد أنظمتك يكتب بتوقيت آخر. ') + 'ابحث عن خيار المنطقة الزمنية عند التصدير، أو اسأل من يدير النظام.'; }, stopLink: 'الطريقة في Excel و Odoo و Shopify', footGuides: 'أدلة قصيرة', footPrivacy: 'الخصوصية', footTerms: 'الشروط',
     calTitle: 'افحص الملف الجديد في ClockDoctor',
     twice: function (k, first) { return 'صفوف مكررة بالكامل: ' + n(k) + '. أولها الصف ' + n(first) + '.'; },
     missing: function (k, days) { return 'أيام بلا أي صف، مع أن مثلها من الأسبوع فيه صفوف عادةً: ' + n(k) + '. منها ' + own(days.join(', ')) + '.'; },
@@ -6216,7 +6216,7 @@ function speak(next) {
   $('paste').placeholder = T.placeholder; $('city').placeholder = T.typeCity; $('city').setAttribute('aria-label', T.typeCity);
   $('lang').textContent = T.other; $('lang').lang = lang === 'ar' ? 'en' : 'ar';
   $('order').replaceChildren(new Option(T.choose, ''), new Option(T.dayFirst, 'dmy'), new Option(T.monthFirst, 'mdy'));
-  if ($('stopLink')) $('stopLink').href = $('stopLink').href.replace(/guides\/.*$/, `guides/${lang}.html`);
+  ['stopLink', 'toGuides', 'toPrivacy', 'toTerms'].forEach(id => { if ($(id)) $(id).href = $(id).href.replace(/(en|ar)\.html$/, lang + '.html'); });
   if (sheet) { $('save').textContent = T.write; $('again').textContent = T.recheck; }
   demo(); idle(); steps();
   if (loaded && loaded.sample) begin({ sample: true }, true);

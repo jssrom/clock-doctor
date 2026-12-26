@@ -66,7 +66,7 @@ function speak(next) {
   $('paste').placeholder = T.placeholder; $('city').placeholder = T.typeCity; $('city').setAttribute('aria-label', T.typeCity);
   $('lang').textContent = T.other; $('lang').lang = lang === 'ar' ? 'en' : 'ar';
   $('order').replaceChildren(new Option(T.choose, ''), new Option(T.dayFirst, 'dmy'), new Option(T.monthFirst, 'mdy'));
-  if ($('stopLink')) $('stopLink').href = $('stopLink').href.replace(/guides\/.*$/, `guides/${lang}.html`);
+  ['stopLink', 'toGuides', 'toPrivacy', 'toTerms'].forEach(id => { if ($(id)) $(id).href = $(id).href.replace(/(en|ar)\.html$/, lang + '.html'); });
   if (sheet) { $('save').textContent = T.write; $('again').textContent = T.recheck; }
   demo(); idle(); steps();
   if (loaded && loaded.sample) begin({ sample: true }, true);
