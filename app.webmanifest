@@ -1,0 +1,28 @@
+{
+  "id": "/clock-doctor/",
+  "name": "ClockDoctor: Fix Sheet Times",
+  "short_name": "ClockDoctor",
+  "description": "Finds spreadsheet rows that run hours early or late, and repairs them. Free, and your table stays on your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14343b",
+  "theme_color": "#14343b",
+  "categories": ["productivity", "utilities", "business"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "icons/shot-1.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Before and after" },
+    { "src": "icons/shot-2.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "The wrong rows, found" }
+  ],
+  "share_target": {
+    "action": "share", "method": "POST", "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "files", "accept": [".xlsx", ".xls", ".ods", ".csv", ".tsv", ".txt", ".json", "text/csv", "text/plain", "application/json", "application/vnd.ms-excel", "application/vnd.oasis.opendocument.spreadsheet", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"] }] }
+  },
+  "file_handlers": [
+    { "action": "./", "accept": { "text/csv": [".csv"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"], "application/vnd.oasis.opendocument.spreadsheet": [".ods"] } }
+  ]
+}

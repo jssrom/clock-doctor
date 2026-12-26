@@ -63,7 +63,8 @@ Finding faults in tables you broke yourself proves little about tables you have 
 
 - Many public files write the zone in every time. One mixes: a list of R packages with 17,673 times marked UTC and 801 with no mark. Another public copy of that list marks 794 of those 801 as UTC, to the second. This kind is now converted exactly.
 - Opening the first 60 files in the page itself found more faults, now fixed: the new heading could land in the wrong row when the first rows had no time, a match's length was read as a time of day, a column that repeats midnight was chosen over one with real times, and a long file name made the page too wide.
-- The largest files, over a million rows, take 5 to 10 seconds on a computer. A phone needs longer.
+- All 90 now open in the page. 86 of them have times to convert: each was converted, saved and opened again, with every row still there.
+- The largest files, over a million rows, take about 8 seconds on a computer, and the page stays usable meanwhile: it never stopped for more than a tenth of a second. A phone needs longer.
 
 **Broken on purpose.** In 33 of the first 60 files the times follow people's days. A random fifth to two fifths of the rows was moved to UTC, 30 times for each file (New York, Muscat and Tokyo, ten each, with the city known). Only the time column was kept, so nothing showed where the part begins.
 
@@ -81,5 +82,6 @@ Nearly all of these were reported as a weak sign, because the borders are a gues
 - Find a gap of one or two hours by itself. A person can find one by comparing the files.
 - Repair anything without asking.
 - Read files from before Excel 97, files with a password, or month names in languages other than English and Arabic.
+- The page was tested in Chrome only. Its tests can run in the engines of Safari and Firefox, but have not yet.
 - The Google Sheets add-on was tested against a stand-in for Google Sheets. It still needs its first run in a real one.
 - Workbooks it writes were opened with LibreOffice and openpyxl. They were not yet opened in Microsoft Excel.

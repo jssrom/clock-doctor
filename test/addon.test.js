@@ -181,6 +181,40 @@ test('marks that disagree are said after a paste, until they are repaired', () =
   assert.match(all.log.toasts.join('|'), /^These times already say their zone\.[^|]*$/);
 });
 
+test('the formula answers in one cell', () => {
+  const g = open(dates(lines)), seen = r => g.script.CHECKCLOCK(r), all = g.sheet.getDataRange().getValues();
+  assert.match(seen(all), /^Rows 1,402 to 2,101 run about \d to \d hours ahead\.$/);
+  assert.match(seen(all.map(r => [r[1]]).concat(Array(300).fill(['']))), /^Rows 1,40\d to 2,1\d\d run|^A weak sign/);   // a whole column, empty below
+  assert.equal(seen(open(dates(local)).sheet.getDataRange().getValues()), 'No part stands out.');
+  assert.equal(seen([['a'], ['b']]), 'No date with a time was found.');
+  assert.equal(seen('x'), 'Too few rows to tell.');
+});
+
+test('the weekly check writes only when something is off, only to the person, and can be stopped', () => {
+  const fs = require('fs'), path = require('path'), vm = require('vm'), code = fs.readFileSync(path.join(__dirname, '../addon/Weekly.gs'), 'utf8');
+  const start = grid => {
+    const g = open(grid), mail = [], triggers = [];
+    g.script.MailApp = { sendEmail: (...a) => mail.push(a) };
+    g.script.Session.getEffectiveUser = () => ({ getEmail: () => 'me@example.com' });
+    const timer = name => { const t = { getHandlerFunction: () => name, timeBased: () => t, onWeekDay: () => t, atHour: () => t, create: () => triggers.push(t) }; return t; };
+    g.script.ScriptApp = { WeekDay: { MONDAY: 1 }, newTrigger: timer, getProjectTriggers: () => triggers.slice(), deleteTrigger: t => triggers.splice(triggers.indexOf(t), 1) };
+    vm.runInContext(code, g.script);
+    return { g, mail, triggers };
+  };
+  const bad = start(dates(lines));
+  bad.g.script.startWeeklyCheck(); bad.g.script.startWeeklyCheck();
+  assert.equal(bad.triggers.length, 1);
+  bad.g.script.weeklyCheck();
+  assert.deepEqual([bad.mail.length, bad.mail[0][0]], [1, 'me@example.com']);
+  assert.match(bad.mail[0][2], /^Sales: Rows 1,402 to 2,101 run about/);
+  bad.g.script.stopWeeklyCheck();
+  assert.equal(bad.triggers.length, 0);
+  const good = start(dates(local));
+  good.g.script.weeklyCheck();
+  assert.equal(good.mail.length, 0);
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../addon/Code.gs'), 'utf8'), /MailApp|ScriptApp/, 'the add-on itself asks for no more than one spreadsheet');
+});
+
 test('installing is one file, limited to one spreadsheet, with the page inside', () => {
   const code = fs.readFileSync(path.join(__dirname, '../addon/Code.gs'), 'utf8');
   assert.match(code.slice(0, 120), /^\/\*\*[^]*@OnlyCurrentDoc[^]*\*\//);

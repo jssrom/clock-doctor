@@ -62,6 +62,32 @@ function alreadyRepaired(rows, result, list) {
   return list.every(function (r) { return rows[r][column.col + 1]; });
 }
 
+/**
+ * Says in one cell whether part of a table is on another country's clock.
+ * Give it the time column, or the whole table so that it can name the branch or file.
+ *
+ * @param {A1:B5000} range The time column with its heading, or the whole table.
+ * @return {string} What was found, in one line.
+ * @customfunction
+ */
+function CHECKCLOCK(range) {
+  if (!Array.isArray(range)) return words().few(0, Clock.LIMITS.minRows)[0];
+  var zone = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  var rows = range.map(function (row) {
+    return row.map(function (v) { return v instanceof Date ? Utilities.formatDate(v, zone, 'yyyy-MM-dd HH:mm:ss') : String(v === null || v === undefined ? '' : v); });
+  });
+  while (rows.length && rows[rows.length - 1].join('') === '') rows.pop();
+  return inOneLine(Clock.analyse({ rows: rows, delim: '\t' }), words());
+}
+function inOneLine(result, T) {
+  if (result.verdict === 'blocks') {
+    var b = result.blocks[0], r = Clock.range(b);
+    var what = result.blocks.length > 1 ? T.parts(result.blocks.length) : b.scattered ? T.scattered(b.label, b.rows, r) : T.headline(b.first, b.last, r);
+    return result.unsure ? T.weak(what) : what;
+  }
+  return T[result.verdict](result.at ? result.at.length : 0, Clock.LIMITS.minRows, result.marks)[0];
+}
+
 /* ---------- reading ---------- */
 
 /** Hours between the spreadsheet's own zone and UTC, today. */

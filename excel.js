@@ -5,8 +5,8 @@
  *   const sheets = await Excel.read(arrayBuffer);   // [{ name, rows: [['a', 'b'], ...], path }]
  *   const file = await Excel.addColumns(arrayBuffer, [{ path, columns }]);   // .xlsx only
  *
- * Reads .xlsx, the .xls of Excel 97 to 2003, and the web pages that many systems save under the
- * name .xls. Errors have the message 'old' (before Excel 97), 'locked' (needs a password),
+ * Reads .xlsx, the .xls of Excel 97 to 2003, the .ods of LibreOffice, and the web pages that many
+ * systems save under the name .xls. Errors have the message 'old' (before Excel 97), 'locked' (needs a password),
  * 'unsupported' (the browser cannot unpack) or 'unknown' (not an Excel file).
  */
 var Excel = (function () {
@@ -25,6 +25,7 @@ var Excel = (function () {
     var zip = directory(bytes);
     var file = async function (path) { return zip[path] ? decode(await unpack(bytes, zip[path])) : ''; };
     var book = await file('xl/workbook.xml');
+    if (!book && zip['content.xml']) return openDocument(await file('content.xml'));
     if (!book) throw new Error('unknown');
 
     var targets = {};
@@ -44,6 +45,39 @@ var Excel = (function () {
     }
     return out;
   }
+
+  /** The sheets of an OpenDocument file, as LibreOffice saves them. */
+  function openDocument(xml) {
+    var out = [], reTable = /<table:table(?=[\s>])([^>]*)>([\s\S]*?)<\/table:table>/g, t;
+    while ((t = reTable.exec(xml))) {
+      var rows = [], waiting = 0, reRow = /<table:table-row(?=[\s/>])([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table-row>)/g, m;
+      while ((m = reRow.exec(t[2]))) {
+        var row = [], gap = 0, reCell = /<table:(?:covered-)?table-cell(?=[\s/>])([^>]*?)(?:\/>|>([\s\S]*?)<\/table:(?:covered-)?table-cell>)/g, c;
+        while ((c = reCell.exec(m[2] || ''))) {
+          var at = attributes(c[1]), many = +(at['table:number-columns-repeated'] || 1), v = openValue(at, c[2] || '');
+          if (v === '') { gap += many; continue; }   // the empty rest of a row can be 16,000 cells
+          while (gap) { row.push(''); gap--; }
+          for (var i = 0; i < Math.min(many, 1000); i++) row.push(v);
+        }
+        var times = +(attributes(m[1])['table:number-rows-repeated'] || 1);
+        if (!row.length) { waiting += times; continue; }
+        while (waiting) { rows.push([]); waiting--; }
+        for (var k = 0; k < Math.min(times, 100000); k++) rows.push(row.slice());
+      }
+      even(rows);
+      out.push({ name: unescape(attributes(t[1])['table:name'] || ''), rows: rows });
+    }
+    return out;
+  }
+  function openValue(at, body) {
+    var type = at['office:value-type'], d = at['office:date-value'], m;
+    // Exactly midnight is saved as a date alone. The text of the cell shows whether it has a time.
+    if (type === 'date' && d) return d.replace('T', ' ').replace(/\.\d+$/, '') + (d.length < 11 && /\d:\d\d/.test(body) ? ' 00:00:00' : '');
+    if (type === 'time' && (m = /^PT(\d+)H(\d+)M(\d+)/.exec(at['office:time-value'] || ''))) return pad2(m[1]) + ':' + pad2(m[2]) + ':' + pad2(m[3]);
+    if (/^(float|percentage|currency)$/.test(type)) return plain(at['office:value']);
+    return tags(body, 'p').map(function (p) { return unescape(p.body.replace(/<text:s\/>/g, ' ').replace(/<[^>]+>/g, '')); }).join('\n');
+  }
+  function pad2(n) { return +n < 10 ? '0' + +n : String(+n); }
 
   /** Days between the two ways Excel counts them: from 1900, or from 1904 on old Macs. */
   function shiftOf(book) {

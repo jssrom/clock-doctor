@@ -1,16 +1,21 @@
 {
   "name": "clockdoctor",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Finds the rows in your spreadsheet that are on another country's clock.",
+  "version": "0.2.0",
+  "description": "Finds the rows in your spreadsheet that run hours early or late because another system wrote them on another clock, and repairs them.",
+  "keywords": ["timezone", "utc", "spreadsheet", "csv", "xlsx", "data-cleaning", "mcp"],
+  "homepage": "https://jssrom.github.io/clock-doctor/",
+  "repository": "github:jssrom/clock-doctor",
   "license": "MIT",
   "main": "clock.js",
-  "files": ["clock.js"],
+  "bin": { "clockdoctor": "cli.js", "clockdoctor-mcp": "mcp.js" },
+  "files": ["clock.js", "excel.js", "desk.js", "words.js", "cli.js", "mcp.js"],
   "engines": { "node": ">=18" },
   "scripts": {
-    "build": "node sample/make.js && node build.js",
-    "test": "node --test test/clock.test.js test/addon.test.js test/excel.test.js",
+    "build": "node sample/make.js && node build.js && node guides/make.js",
+    "icons": "node icons/make.js",
+    "test": "node --test test/clock.test.js test/addon.test.js test/excel.test.js test/desk.test.js",
     "test:page": "node --test test/page.test.js",
+    "test:real": "node test/real-files.js",
     "measure": "node test/measure.js"
   }
 }

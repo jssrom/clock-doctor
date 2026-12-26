@@ -981,6 +981,7 @@ var Clock = (function () {
    * `exact` holds what needs no rhythm, each a zone name to convert to:
    *   marks   rows that name their own zone
    *   whole   every other row, when the person knows that all of it is UTC
+   *   from    'winter' instead, when the clock never moved for summer time
    *
    * Returns { cells, walls, changed }. The table itself is never touched. `walls` has the
    * same times as numbers. When date and time sat in two columns, the new one holds both.
@@ -995,7 +996,7 @@ var Clock = (function () {
   function movesOf(result, choices, exact) {
     var at = result.at, moved = {};
     exact = exact || {};
-    if (exact.whole) at.forEach(function (r) { moved[r] = { from: 'utc', zone: exact.whole }; });
+    if (exact.whole) at.forEach(function (r) { moved[r] = { from: exact.from || 'utc', zone: exact.whole }; });
     if (exact.marks && result.marks) result.marks.list.forEach(function (r) { moved[r] = { zone: exact.marks, mark: true }; });
     result.blocks.forEach(function (b, i) {
       var c = choices[i], j;
@@ -1019,6 +1020,7 @@ var Clock = (function () {
         if (!c.zone) return old;
         w -= mark * 60000;
       }
+      if (c.from === 'winter' && mark === null) w -= winterOf(c.zone, w) * 60000;
       walls[r] = c.zone ? w + offsetAt(c.zone, w) * 60000 : w - c.hours * HOUR;
       var next = writeTime(col.cells[r], walls[r], col.order, col.padded, mark !== null);
       if (next !== old) changed++;
@@ -1095,6 +1097,50 @@ var Clock = (function () {
   }
   function othersOf(p) { return p.columns.filter(function (c) { return c.id !== p.column.id && !c.ours; }); }
 
+  /** Minutes ahead of UTC in a zone's winter, in the year of `wall`. */
+  function winterOf(zone, wall) {
+    var y = new Date(wall).getUTCFullYear();
+    return Math.min(offsetAt(zone, Date.UTC(y, 0, 1)), offsetAt(zone, Date.UTC(y, 6, 1)));
+  }
+  /** Does this place move its clocks in the time that these rows cover? */
+  function movesClocks(result, zone) {
+    var wall = result.column.wall;
+    return result.at.some(function (r) { return offsetAt(zone, wall[r]) !== winterOf(zone, wall[r]); });
+  }
+  /**
+   * Rows with a time that never was: in spring the clock jumps from 02:00 to 03:00, so on that
+   * day no clock in the city shows 02:30. One such row proves that this clock was not the city's.
+   */
+  function neverWas(result, zone) {
+    var wall = result.column.wall;
+    return result.at.filter(function (r) {
+      var w = wall[r], before = offsetAt(zone, w - DAY), after = offsetAt(zone, w + DAY);
+      return after > before && [before, after].every(function (o) { return offsetAt(zone, w - o * 60000) !== o; });
+    });
+  }
+
+  /**
+   * Things to look at beside the clock: rows that are there twice, and days with no row at all
+   * although the same weekday has rows in every other week.
+   */
+  function nearby(result) {
+    var table = result.table, col = result.column, seen = {}, twice = [], days = {}, missing = [], lo = Infinity, hi = -Infinity;
+    if (!result.at) return { twice: twice, missing: missing };
+    result.at.concat(result.marks ? result.marks.list : []).forEach(function (r) {
+      var key = table.rows[r].join('\u0001'), d = Math.floor(col.wall[r] / DAY);
+      // Two sales in the same minute are common. A table of times alone cannot tell them from a copy.
+      if (table.rows[r].length > 2) { if (seen[key]) twice.push(r); else seen[key] = 1; }
+      days[d] = (days[d] || 0) + 1;
+      lo = Math.min(lo, d); hi = Math.max(hi, d);
+    });
+    if (hi - lo >= 20 && hi - lo < 1500) for (var w = 0; w < 7; w++) {
+      var all = 0, empty = [];
+      for (var d = lo + w; d <= hi; d += 7) { all++; if (!days[d]) empty.push(d * DAY); }
+      if (empty.length && empty.length <= all / 4) missing = missing.concat(empty);
+    }
+    return { twice: twice, missing: missing.sort(function (a, b) { return a - b; }) };
+  }
+
   /** When nine tenths of these times happen, in minutes of the day: { start, end }. */
   function dayOfWork(walls) {
     var counts = new Array(24).fill(0), dawn = 0, best = Infinity, h;
@@ -1153,7 +1199,7 @@ var Clock = (function () {
 
   return { readTable: readTable, timeColumns: timeColumns, readTime: readTime, analyse: analyse, range: range,
     utcFit: utcFit, repair: repair, toCSV: toCSV,
-    joinFiles: joinFiles, repairAll: repairAll, otherTimes: otherTimes, csvOf: csvOf, dayOfWork: dayOfWork, setEdges: setEdges, choose: choose, offsetAt: offsetAt, hourOf: hourOf,
+    joinFiles: joinFiles, repairAll: repairAll, otherTimes: otherTimes, csvOf: csvOf, dayOfWork: dayOfWork, movesClocks: movesClocks, neverWas: neverWas, nearby: nearby, textAt: textAt, setEdges: setEdges, choose: choose, offsetAt: offsetAt, hourOf: hourOf,
     compare: compare, LIMITS: LIMITS };
 })();
 

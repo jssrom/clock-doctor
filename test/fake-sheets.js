@@ -40,7 +40,7 @@ function open(grid, { zone = 'America/New_York', locale = 'en' } = {}) {
     getSheetId: () => 7, getName: () => 'Sales', getRange: (r, c, h = 1, w = 1) => range(r, c, h, w),
     insertColumnAfter: c => { log.writes++; grid.forEach(row => row.splice(c, 0, { v: '', f: '' })); }
   };
-  const book = { getSpreadsheetTimeZone: () => zone, getSheets: () => [sheet], toast: (text, title) => log.toasts.push(text) };
+  const book = { getName: () => 'Book', getUrl: () => 'https://docs.google.com/x', getSpreadsheetTimeZone: () => zone, getSheets: () => [sheet], toast: (text, title) => log.toasts.push(text) };
   const menu = name => ({ addItem(label, fn) { log.menus.push([name, label, fn]); return this; }, addToUi() {} });
   const world = {
     SpreadsheetApp: { getActive: () => book, getActiveSheet: () => sheet, CopyPasteType: { PASTE_FORMAT: 'f', PASTE_VALUES: 'v' },

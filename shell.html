@@ -2,655 +2,272 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClockDoctor</title>
-<meta name="claude:search" content="A spreadsheet checker that finds rows written in another time zone. Paste a table or open a CSV, and it points to the run of rows whose daily rhythm is hours off, asks where the other rows were recorded, then adds a repaired time column. In English and Arabic. Deep teal header over a white tool with a line chart of the day.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClockDoctor: fix sheet times</title>
+<!--WEB-->
+<meta name="description" content="Finds the rows in your spreadsheet that run hours early or late because another system wrote them on another clock, and repairs them. Free, no sign-up, works offline. English and Arabic.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Your busiest hour may be wrong">
+<meta property="og:description" content="ClockDoctor finds spreadsheet rows that run hours early or late, and fixes them. Free, and your table stays on your device.">
+<meta property="og:url" content="https://jssrom.github.io/clock-doctor/">
+<meta property="og:image" content="https://jssrom.github.io/clock-doctor/icons/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#14343b">
+<link rel="canonical" href="https://jssrom.github.io/clock-doctor/">
+<link rel="icon" href="data:image/svg+xml,/*ICON*/">
+<meta name="apple-mobile-web-app-title" content="ClockDoctor">
+<!--/WEB-->
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#101a1c);--ink:light-dark(#14252a,#e8efef);--soft:light-dark(#51646a,#a3b5b8);--line:light-dark(#d5dddf,#2c3d41);--deep:light-dark(#14343b,#0a2126);--act:light-dark(#0f5c68,#7fd0dc);--on:light-dark(#fff,#0a2126);--odd:light-dark(#c4451c,#e8693f);--fix:light-dark(#0b63a5,#3f95d8);--rest:light-dark(#6b7a80,#93a3a7);--night:light-dark(#eef2f3,#18272a)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a1c);--ink:light-dark(#14252a,#e8efef);--soft:light-dark(#51646a,#a3b5b8);--line:light-dark(#d5dddf,#2c3d41);--deep:light-dark(#14343b,#0a2126);--act:light-dark(#0f5c68,#7fd0dc);--on:light-dark(#fff,#0a2126);--odd:light-dark(#c4451c,#ff8f66);--fix:light-dark(#0b63a5,#6fb6ee);--rest:light-dark(#6b7a80,#93a3a7);--night:light-dark(#e9eff0,#1b2c30)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-.in{max-width:860px;margin:0 auto;padding-inline:20px}
-h1,h2,p{margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "IBM Plex Sans",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;overflow-wrap:break-word}
+.in{max-width:760px;margin:0 auto;padding-inline:20px}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 button,select,input,textarea{font:inherit;color:inherit}
-button,.file{min-height:46px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:600;cursor:pointer;display:inline-flex;align-items:center}
-button.main{background:var(--act);color:var(--on);border-color:var(--act)}
+button,.file{min-height:46px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.main{background:var(--act);color:var(--on);border-color:var(--act)}
 button:disabled{opacity:.45;cursor:not-allowed}
-select,input[type=number]{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+select,input[type=number],input[type=text]{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 :focus-visible,.file:focus-within{outline:3px solid var(--fix);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
 .row{display:flex;flex-wrap:wrap;gap:10px}
-[dir=rtl] body{line-height:1.75}[dir=rtl] h1,[dir=rtl] h2{letter-spacing:0!important}[dir=rtl] main h2{line-height:1.4!important}
-.soft{color:var(--soft)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
+.soft{color:var(--soft)}.small{font-size:.875rem}
+.link{border:0;padding:0;min-height:44px;color:var(--act);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-align:start}
+a{color:var(--act);text-underline-offset:3px}
+/* Arabic letters are taller and join up: more room between lines, no tightened letters, its own faces. */
+[dir=rtl] body{font-family:"IBM Plex Sans Arabic","SF Arabic",system-ui,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;font-size:1.0625rem;line-height:1.8}
+[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{letter-spacing:0!important;line-height:1.45!important}
 
-<style>
-header{background:var(--deep);color:#fff;padding-block:36px 40px}
-header h1{font-size:clamp(34px,8vw,48px);line-height:1.05;letter-spacing:-.02em}
+header{background:var(--deep);color:#fff;padding-block:18px 28px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#lang{flex:none;min-height:44px;padding:8px 14px;border-color:#5b7f86;color:#fff;font-weight:500}
-header p{margin-top:10px;max-width:34em;color:#cfe0e2;font-size:17px}
-#start{margin-top:24px}
-#start textarea{display:block;width:100%;height:148px;resize:vertical;border:0;border-radius:10px;padding:14px;background:#fff;color:#14252a;font-size:16px}
-#start textarea::placeholder{color:#5f7278}
-#start .row{margin-top:12px}
-#start button,#start .file{border-color:#5b7f86;color:#fff}
-#start .file input{position:absolute;opacity:0;width:1px;height:1px}
-#start small,#loaded small{display:block;margin-top:14px;color:#cfe0e2;font-size:14px}
-#trouble{margin-top:14px;padding:12px 14px;border-radius:8px;background:#fff;color:#8c2a0c;font-size:16px}
-#loaded{margin-top:22px;display:grid;gap:12px}
-#loaded b{font-size:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.0625rem;direction:ltr}
+.brand svg{width:34px;height:34px;flex:none}
+#lang{flex:none;min-height:44px;padding:8px 14px;border-color:#5b7f86;font-weight:500}
+#hero h1{margin-top:22px;font-size:clamp(2rem,8.6vw,3.25rem);line-height:1.06;letter-spacing:-.025em;font-weight:750;text-wrap:balance}
+[dir=rtl] #hero h1{font-size:clamp(1.8rem,7.4vw,2.9rem)}
+#hero p{margin-top:12px;max-width:36em;color:#cfe0e2;font-size:1.0625rem}
+#demo{margin-top:24px;--night:#0c262c;--rest:#9dbac0;--odd:#ff8f66;--fix:#79bff5;--soft:#b9ced2;--bg:var(--deep);--strip:#1f474f}
+#loaded{margin-top:14px;display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:start}#colBox{grid-column:1/-1}
+#loaded b{font-size:1.125rem;overflow-wrap:anywhere}
+#loaded small{display:block;color:#cfe0e2;font-size:.875rem}
 #loaded select{background:#fff;color:#14252a}
-#loaded label{display:grid;gap:4px;max-width:340px;color:#cfe0e2;font-size:14px}
-body.sheet header{padding-block:16px 18px}body.sheet h1{font-size:24px}body.sheet .in{padding-inline:14px}body.sheet main{padding-block:20px 40px}body.sheet main h2{font-size:21px}body.sheet .chart svg{height:190px}body.sheet table{font-size:13px}
-#loaded button{border-color:#5b7f86;color:#fff;justify-self:start}
-</style>
-<header><div class="in">
-  <div class="top"><h1>ClockDoctor</h1><button id="lang" type="button" lang="ar">العربية</button></div>
-  <p data-t="tagline">Finds the rows in your spreadsheet that are on another country's clock.</p>
-  <div id="start">
-    <textarea id="paste" aria-label="Paste your table" spellcheck="false" autocomplete="off" placeholder="Copy the cells in Excel or Google Sheets, header row included, and paste them here."></textarea>
-    <div class="row">
-      <label class="file" for="file"><span data-t="open">Open Excel or CSV files</span><input id="file" type="file" multiple accept=".xlsx,.xls,.csv,.tsv,.txt,text/csv,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
-      <button id="sample" type="button" data-t="trySample">Try a sample</button>
-    </div>
-    <p id="trouble" role="alert" hidden></p>
-    <small data-t="stays">Your table stays on this device. Remove names before you paste if you like: only the time column is needed.</small>
-  </div>
-  <div id="loaded" hidden>
-    <div><b id="what"></b><small id="extra"></small></div>
-    <label id="colBox" for="col"><span data-t="timeColumn">Time column</span><select id="col"></select></label>
-    <button id="again" type="button" data-t="again">Check another table</button>
-  </div>
-</div></header>
+#loaded label{display:grid;gap:4px;max-width:340px;color:#cfe0e2;font-size:.875rem}
+#again{color:#fff;font-size:.9375rem;min-height:32px}
+#steps{display:flex;gap:8px 20px;margin-top:20px;flex-wrap:wrap;font-size:.9375rem;color:#b9ced2}
+#steps li{display:flex;align-items:center;gap:8px}
+#steps i{font-style:normal;width:26px;height:26px;border-radius:50%;border:1px solid #5b7f86;display:grid;place-items:center;font-size:.8125rem;line-height:1}
+#steps li[aria-current]{color:#fff;font-weight:700}#steps li[aria-current] i{background:#fff;color:#14343b;border-color:#fff}
+#steps li.past i{background:#5b7f86;color:#fff}
 
-<style>
-main{padding-block:32px 64px}
-main h2{font-size:clamp(24px,5.4vw,32px);line-height:1.18;letter-spacing:-.01em;text-wrap:balance}
-#verdict p{margin-top:10px;max-width:62ch}
-#ask{margin-top:26px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
-#ask label{display:grid;gap:6px;font-weight:600;align-content:start}
-.block{margin-top:34px;padding-top:30px;border-top:1px solid var(--line)}
-.block:first-child{margin-top:26px;padding-top:0;border:0}
-.block h3{margin:0 0 4px;font-size:19px}
+/* A day as a strip: 24 bars, darker where the others are quiet. Orange is wrong, blue is repaired, everywhere. */
+.strip{margin-top:12px}
+.strip .name{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;font-size:.9375rem;font-weight:600}
+.strip .state{position:relative;color:var(--odd);white-space:nowrap}.strip.fixed .state{color:var(--fix)}
+.track{position:relative;direction:ltr;height:52px;margin-top:5px;border-radius:7px;overflow:hidden;background:var(--strip,light-dark(#f6f8f8,#152326));border:1px solid var(--line)}
+#demo .track{border-color:transparent}
+.dark{position:absolute;inset-block:0;background:var(--night)}
+.bars{position:absolute;inset-block:5px 0;left:-100%;width:300%;display:flex;align-items:flex-end}
+.bars i{flex:1;margin-inline:1px;border-radius:2px 2px 0 0;background:var(--rest)}
+.strip.odd .bars i{background:var(--odd)}.strip.fixed .bars i{background:var(--fix)}
+.scale{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);font-size:.8125rem;color:var(--soft);margin-top:3px}
+.slide .bars{animation:slide 1.1s .35s cubic-bezier(.6,0,.2,1) both}
+.slide .bars i{animation:mend 1.1s .35s both}
+@keyframes slide{from{transform:translateX(calc(var(--by)*100%/72))}to{transform:none}}
+@keyframes mend{from{background:var(--odd)}to{background:var(--fix)}}
+#demo .slide .bars{animation-duration:1.6s;animation-delay:1.8s}#demo .slide .bars i{animation-duration:1.6s;animation-delay:1.8s}
+#demo .state span{animation:come .4s 3.3s both}#demo .state span:first-child{position:absolute;inset-inline-end:0;color:var(--odd);animation:go .4s 1.9s both}
+@keyframes come{from{opacity:0}to{opacity:1}}@keyframes go{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#demo .state span:first-child{display:none}}
+
+main{padding-block:26px 64px}
+main h2{font-size:clamp(1.5rem,5.4vw,2rem);line-height:1.2;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+main h3{font-size:1.1875rem;line-height:1.35}
+#start .row>*{flex:1 1 170px}
+.file{position:relative}.file input{position:absolute;opacity:0;width:1px;height:1px}
+#start textarea{display:block;width:100%;height:64px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--bg);margin-top:6px}
+#start textarea:focus{height:128px}#start textarea::placeholder{color:var(--soft)}
+#start>label,#start>.small{display:block;margin-top:14px}#start>label{font-weight:600}
+#trouble{margin-bottom:16px;padding:12px 14px;border-radius:8px;background:var(--night);border-inline-start:4px solid var(--odd)}
+#past{margin-bottom:18px;display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;justify-content:space-between}
+#facts{display:grid;gap:20px;margin-top:36px;padding-top:26px;border-top:1px solid var(--line);grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+#facts h2{font-size:1.125rem;letter-spacing:0;margin-bottom:4px}
+#working{padding-block:36px}#working progress{width:100%;height:10px;margin-top:14px;accent-color:var(--act)}
+#line{position:fixed;inset:0 0 auto;height:4px;background:var(--act);z-index:3;animation:pass 1.2s infinite ease-in-out}
+@keyframes pass{0%{transform:scaleX(0)}100%{transform:scaleX(1);opacity:0}}
+
+.chip{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 9px;border-radius:99px;border:1.5px solid currentColor;font-size:.875rem;font-weight:700;color:var(--soft);margin-bottom:10px}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.chip.clear,.chip.yours{color:var(--odd)}.chip.weak{color:var(--odd)}.chip.weak::before{background:none;border:2px solid currentColor}
+.chip.exact{color:var(--fix)}.chip.none{color:var(--act)}
+#verdict p{margin-top:8px;max-width:60ch}
+.card{margin-top:20px;padding:18px;border-radius:10px;background:var(--night)}
+.card>.row{margin-top:12px}
+#repeat{margin:0 0 24px}
+.block{margin-top:24px}.block+.block{padding-top:24px;border-top:1px solid var(--line)}
 .says{margin-top:14px;max-width:62ch}
-.edges{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:420px}
-.edges p{grid-column:1/-1}
-.edges label{font-size:14px;display:grid;gap:4px}
-fieldset{border:0;padding:0;margin:14px 0 0;display:grid;gap:4px}
+.look{margin-top:22px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-variant-numeric:tabular-nums;font-size:.9375rem}
+th,td{text-align:start;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+[dir=rtl] th,[dir=rtl] td{padding:8px 0 8px 10px}
+th{font-size:.8125rem;color:var(--soft);font-weight:600}
+.look table{font-size:.875rem}.look td,.look th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:6.5em}.look td.when,.look th.when{max-width:none;overflow:visible}
+.look td:first-child,.look th:first-child{padding-inline-start:10px}.look td:last-child,.look th:last-child{padding-inline-end:4px}
+.look tr.odd td{background:color-mix(in srgb,var(--odd) 11%,transparent)}
+.look tr.odd td:first-child{box-shadow:inset 4px 0 var(--odd)}[dir=rtl] .look tr.odd td:first-child{box-shadow:inset -4px 0 var(--odd)}
+.look tr.fixed td{background:color-mix(in srgb,var(--fix) 10%,transparent)}
+.look tr.fixed td:first-child{box-shadow:inset 4px 0 var(--fix)}[dir=rtl] .look tr.fixed td:first-child{box-shadow:inset -4px 0 var(--fix)}
+.look .odd .t{color:var(--odd);font-weight:600}.look .fixed .t{color:var(--soft);font-weight:400;text-decoration:line-through}
+.look .new{display:block;color:var(--fix);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#ask h3{margin-bottom:4px}#guesses:not(:empty){margin-top:10px}
+#cityWrap{position:relative;margin-top:12px}
+#cityList{position:absolute;z-index:2;inset-inline:0;top:100%;margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0003;overflow:hidden}
+#cityList li{padding:11px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+#cityList li[aria-selected=true]{background:var(--night)}#cityList li span:last-child{color:var(--soft)}
+#cityIs{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}#cityIs b{font-size:1.125rem}
+#orderBox{display:grid;gap:6px;font-weight:600;margin-top:18px;max-width:420px}
+fieldset{border:0;padding:0;margin:16px 0 0;display:grid;gap:4px}
 legend{font-weight:600;padding:0;margin-bottom:4px}
-fieldset label{display:flex;gap:12px;align-items:center;min-height:44px}
-fieldset input{width:20px;height:20px;flex:none;accent-color:var(--act)}
+fieldset label,.pick{display:flex;gap:12px;align-items:center;min-height:44px}
+fieldset input,.pick input{width:20px;height:20px;flex:none;accent-color:var(--act)}
+details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:8px;height:8px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none;margin-inline:3px}[dir=rtl] summary::before{transform:rotate(135deg)}details[open]>summary::before{transform:rotate(45deg)}
+details .own{display:grid;gap:6px;max-width:420px}
+.edges{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:420px}.edges p{grid-column:1/-1}.edges label{font-size:.875rem;display:grid;gap:4px}
+#effect ul{display:grid;gap:8px;margin-top:20px}#effect li{padding-inline-start:16px;border-inline-start:3px solid var(--fix)}
+#effect p{margin-top:16px;max-width:62ch}
+#alsoBox{margin-top:16px}
+#more{margin-top:26px;border-top:1px solid var(--line);padding-top:8px}
+#more h3{margin-top:24px}#more>div>h3:first-child{margin-top:8px}#more p{max-width:64ch}
+#notes{display:grid;gap:8px;margin-top:20px;color:var(--soft);font-size:.9375rem}
 .chart{position:relative;margin-top:20px}
 .chart svg{display:block;width:100%;height:220px;touch-action:pan-y;direction:ltr}
 .chart text{fill:var(--soft);font-size:13px}
-.keys{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-top:6px}
+.keys{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.875rem;margin-top:6px}
 .keys i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-inline-end:7px}
-.tip{position:absolute;top:0;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5;box-shadow:0 4px 14px #0002;white-space:nowrap}
-.tip b{font-size:14px}
-table{border-collapse:collapse;width:100%;margin-top:18px;font-variant-numeric:tabular-nums;font-size:15px}
-th,td{text-align:start;padding-block:9px;padding-inline:0 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:14px;color:var(--soft);font-weight:600}
-td.new{font-weight:600}
-details{margin-top:12px}summary{cursor:pointer;color:var(--soft);min-height:32px}
-details table{font-size:13px;margin-top:4px}
-#take{margin-top:28px}
-#files{margin-top:34px;padding-top:22px;border-top:1px solid var(--line)}
-#files summary{font-size:19px;font-weight:700;color:var(--ink);min-height:44px}
-#files>details>p{max-width:62ch}
-.f{padding-block:16px;border-bottom:1px solid var(--line)}
-.f b{display:block}
-.day{direction:ltr;display:grid;grid-template-columns:repeat(24,1fr);height:26px;margin-top:8px;border-radius:4px;overflow:hidden;background:var(--night)}
-.hrs{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);font-size:13px;color:var(--soft)}
-.f .row{margin-top:8px;align-items:center;justify-content:space-between}
-.f button,#undo{font-weight:500;min-height:44px;padding:8px 14px}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.8125rem;line-height:1.5;box-shadow:0 4px 14px #0002;white-space:nowrap}
+details table{font-size:.8125rem;margin-top:4px}
+.f{padding-block:16px;border-bottom:1px solid var(--line)}.f b{display:block;overflow-wrap:anywhere}
+.f .track{height:40px;margin-top:8px}
+.f .row{margin-top:8px;align-items:center;justify-content:space-between}.f button{font-weight:500;min-height:44px;padding:8px 14px}
+#take{position:sticky;bottom:0;z-index:1;margin:26px -20px 0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+#take .row>button{flex:1 1 130px}#take #save{flex-grow:2}
+.typing #take{display:none}.typing main{padding-bottom:60vh}#ask{scroll-margin-top:12px}#goAsk{width:100%}#status:not(:empty){margin-bottom:10px}#status{font-size:.9375rem;overflow-wrap:anywhere}
 #copies:not(:empty){margin-top:10px}
-#reply{margin-top:40px;padding:24px 20px;border-radius:10px;background:var(--night)}
-#reply h2{font-size:21px!important}
-#reply p{margin-top:8px;max-width:62ch}
-#reply fieldset{margin-top:18px}
-#reply .row{gap:4px 24px}
-#reply button{margin-top:4px}
-#summary{margin:18px 0 12px;padding:14px;border-radius:8px;background:var(--bg);font:inherit;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
-#hint{font-size:14px;font-weight:400;color:var(--soft)}
-#take p{margin-top:12px}
-#exact:not(:empty){margin-top:16px}
-#what,h2,h3,#verdict p,.f b,#take{overflow-wrap:anywhere}
-.pick{display:flex;gap:12px;align-items:center;min-height:44px;margin-bottom:12px}
-.pick input{width:20px;height:20px;flex:none;accent-color:var(--act)}
-#notes{margin-top:26px;font-size:14px;color:var(--soft);display:grid;gap:6px;max-width:66ch}
-#idle{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-#idle h2{font-size:19px;margin-bottom:6px}
-@media(max-width:480px){table{font-size:14px}th,td{padding-inline-end:8px}}
+#done h2{overflow-wrap:anywhere}#done>p{margin-top:8px;overflow-wrap:anywhere}
+#pic{display:block;width:100%;height:auto;margin-top:18px;border-radius:10px;border:1px solid var(--line)}
+#done>h3{margin-top:28px}#done .row{margin-top:12px}#done .row>button{flex:1 1 160px}#done .link{flex:none!important}
+#reply{margin-top:36px}#reply .row{gap:4px 24px}#reply p{margin-top:6px;max-width:62ch}
+#summary{margin:18px 0 12px;padding:14px;border-radius:8px;background:var(--bg);font:inherit;font-size:.9375rem;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{padding-block:20px 40px;font-size:.875rem;color:var(--soft)}
+body.sheet header{padding-block:12px 14px}body.sheet .in{padding-inline:14px}body.sheet main{padding-block:18px 0}body.sheet main h2{font-size:1.3rem}body.sheet table{font-size:.8125rem}body.sheet #take{margin-inline:-14px;padding-inline:14px}body.sheet #steps,body.sheet .brand svg{display:none}
+#report{display:none}
+@media print{body>*{display:none!important}body{background:#fff;color:#000}body>#report{display:block!important;font-size:11pt;padding:0 6mm}#report h1{font-size:20pt}#report h2{font-size:12pt;margin-top:14pt}#report img{width:100%;max-width:130mm;margin-top:8pt}}
 </style>
+</head>
+<body>
+<header><div class="in">
+  <div class="top"><span class="brand">/*LOGO*/ClockDoctor</span><button id="lang" type="button" lang="ar">العربية</button></div>
+  <div id="hero">
+    <h1 data-t="hero">Your busiest hour may be wrong.</h1>
+    <p data-t="tagline"></p>
+    <div id="demo" role="img"></div>
+  </div>
+  <div id="loaded" hidden>
+    <div><b id="what"></b><small id="extra"></small></div><button id="again" class="link" type="button" data-t="again">Check another</button>
+    <label id="colBox" for="col"><span data-t="timeColumn">Time column</span><select id="col"></select></label>
+      </div>
+  <ol id="steps"></ol>
+</div></header>
+
 <main class="in">
+  <p id="trouble" role="alert" hidden></p>
   <section id="idle">
-    <div><h2 data-t="looksTitle">What it looks for</h2><p data-t="looks">People sleep at night and are busy by day. A run of rows that is busy while all the others sleep was probably written on another clock.</p></div>
-    <div><h2 data-t="needsTitle">What it needs</h2><p data-t="needs">A few hundred rows from each source, with the date and time in one column.</p></div>
-    <div><h2 data-t="blindTitle">What it cannot see</h2><p data-t="blind">Gaps of one or two hours, and machines that run day and night. One person who works late can look like a wrong clock.</p></div>
+    <div id="past" hidden><span id="pastText"></span><button id="forget" class="link" type="button" data-t="forget">Forget this</button></div>
+    <div id="start">
+      <div class="row">
+        <button id="sample" type="button" data-t="trySample">Try it on a sample</button>
+        <label class="file main" for="file"><span data-t="open">Open a file</span><input id="file" type="file" multiple accept=".xlsx,.xls,.ods,.csv,.tsv,.txt,.json,.jsonl,.ndjson,text/csv,text/plain,application/json,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+      </div>
+      <p class="soft small" data-t="openMore"></p>
+      <label for="paste" data-t="orPaste">Or paste a table</label>
+      <textarea id="paste" spellcheck="false" autocomplete="off"></textarea>
+      <p class="small" data-t="stays"></p>
+    </div>
+    <div id="facts">
+      <div><h2 data-t="looksTitle"></h2><p data-t="looks"></p></div>
+      <div><h2 data-t="needsTitle"></h2><p data-t="needs"></p></div>
+      <div><h2 data-t="blindTitle"></h2><p data-t="blind"></p></div>
+    </div>
   </section>
-  <section id="result" hidden aria-live="polite">
-    <div id="verdict"><h2></h2><p></p></div>
-    <div id="ask">
-      <label for="zone"><b id="where" data-t="whereQ">Where were the other rows recorded?</b><select id="zone"></select><small id="hint"></small></label>
-      <label for="order" id="orderBox"><b data-t="orderQ">How are the dates written?</b><select id="order"></select></label>
+
+  <section id="working" hidden><p id="stage" role="status"></p><progress id="bar" max="3" value="1"></progress><p class="soft small" data-t="long"></p></section>
+  <div id="line" hidden></div>
+
+  <section id="result" hidden>
+    <div id="repeat" class="card" hidden><p id="repeatText"></p><div class="row"><button id="repeatGo" class="main" type="button" data-t="repeatGo"></button></div></div>
+    <div id="verdict"><span id="chip" class="chip"></span><h2 tabindex="-1"></h2><p></p></div>
+    <button id="toFiles" class="link" type="button" data-t="filesTitle" hidden></button>
+    <div id="strips"></div>
+    <div id="ask" class="card">
+      <h3 id="where"></h3>
+      <div id="open"><p id="guess"></p><div id="guesses" class="row"></div>
+        <div id="cityWrap"><input id="city" type="text" role="combobox" aria-expanded="false" aria-controls="cityList" aria-autocomplete="list" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><ul id="cityList" role="listbox" hidden></ul></div>
+      </div>
+      <div id="cityIs" hidden><b></b><button id="cityChange" class="link" type="button" data-t="change"></button></div>
+      <div id="exact"></div>
     </div>
-    <div id="exact"></div>
+    <label for="order" id="orderBox"><span data-t="orderQ"></span><select id="order"></select></label>
     <div id="blocks"></div>
+    <div id="effect"></div>
+    <div id="look" class="look"></div>
+    <label id="alsoBox" class="pick"><input id="also" type="checkbox"><span></span></label>
+    <details id="more"><summary data-t="moreTitle"></summary><div id="moreIn"></div></details>
     <div id="take">
-      <label id="alsoBox" class="pick"><input id="also" type="checkbox"><span></span></label>
-      <div class="row"><button id="copy" class="main" type="button" data-t="copy">Copy the repaired column</button><button id="save" type="button" data-t="save">Save the repaired file</button></div>
+      <p id="status" role="status"></p>
+      <button id="goAsk" class="main" type="button" data-t="goAsk"></button>
+      <div class="row"><button id="save" class="main" type="button" data-t="save"></button><button id="copy" type="button" data-t="copy"></button></div>
       <div id="copies" class="row"></div>
-      <p id="status" class="soft" role="status"></p>
     </div>
-    <div id="files"></div>
-    <div id="notes"></div>
-    <section id="reply">
-      <h2 data-t="replyTitle">Did someone send you this page?</h2>
-      <p data-t="replyText"></p>
-      <div id="asks"></div>
-      <pre id="summary"></pre>
-      <button id="replyCopy" type="button" data-t="replyCopy">Copy the summary</button>
-      <p id="replySaid" class="soft" role="status"></p>
-    </section>
+  </section>
+
+  <section id="done" hidden>
+    <span class="chip exact" id="doneChip"></span>
+    <h2 id="doneTitle" tabindex="-1"></h2><p id="doneText" role="status"></p>
+    <img id="pic" alt="">
+    <div id="keep" class="row"></div>
+    <div id="stop" class="card"><h3 data-t="stopTitle"></h3><p id="stopText"></p><!--WEB--><a id="stopLink" href="https://jssrom.github.io/clock-doctor/guides/en.html" data-t="stopLink"></a><!--/WEB--></div>
+    <h3 data-t="nextTitle"></h3>
+    <div id="next" class="row"></div>
+  </section>
+
+  <section id="reply" class="card" hidden>
+    <h3 data-t="replyTitle"></h3><p data-t="replyText"></p>
+    <div id="asks"></div><pre id="summary"></pre>
+    <button id="replyCopy" type="button" data-t="replyCopy"></button><p id="replySaid" class="soft" role="status"></p>
   </section>
 </main>
+<section id="report"></section>
 
-<script>
+<script id="clockCode">
 /*CLOCK*/
+</script>
+<script id="excelCode">
+/*EXCEL*/
+</script>
+<script id="deskCode">
+/*DESK*/
 </script>
 <script>
 /*WORDS*/
 </script>
-<script>
-/*EXCEL*/
-</script>
 <script type="text/plain" id="sampleData">/*SAMPLE*/</script>
 <script>
-{
-const $ = id => document.getElementById(id);
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const num = n => n.toLocaleString('en-US');
-
-// Inside Google Sheets the same page is the sidebar: it reads the open sheet and writes a column.
-const sheet = window.google && google.script && google.script.run ? google.script : null;
-
-const state = { text: '', table: null, files: null, also: false, name: '', sample: false, col: null, zone: '', order: '', picks: [], hours: [], edges: [], marks: true, whole: false, chosen: null };
-let result = null, fixed = null, outs = [], saver = null, lang = 'en', T = WORDS.en;
-const city = z => WORDS.city(z, lang);
-const device = () => { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; return z && z.includes('/') && !z.startsWith('Etc/') ? z : ''; };
-const hinted = () => state.zone || state.home || device();   // the city the check may lean on
-
-/* ---- language: the link (#ar or #en), then the last choice, then the browser ---- */
-function wanted() {
-  const h = location.hash.slice(1);
-  if (WORDS[h] === WORDS.en || WORDS[h] === WORDS.ar) return h;
-  let kept = null;
-  try { kept = localStorage.getItem('clockdoctor-lang'); } catch {}
-  return kept === 'ar' || kept === 'en' ? kept : /^ar\b/i.test(navigator.language || '') ? 'ar' : 'en';
-}
-function speak(next) {
-  lang = next; T = WORDS[lang];
-  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T[e.dataset.t]; });
-  $('paste').placeholder = T.placeholder; $('paste').setAttribute('aria-label', T.pasteLabel);
-  $('lang').textContent = T.other; $('lang').lang = lang === 'ar' ? 'en' : 'ar';
-  fillZones();
-  $('order').replaceChildren(new Option(T.choose, ''), new Option(T.dayFirst, 'dmy'), new Option(T.monthFirst, 'mdy'));
-  if (state.sample) state.text = WORDS.sample($('sampleData').textContent, lang);
-  if (sheet) { $('copy').textContent = T.write; $('again').textContent = T.recheck; }
-  if (state.text || state.table || state.files) check();
-}
-
-/* ---- choices ---- */
-function fillZones() {
-  const s = $('zone'), all = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : WORDS.cities;
-  const here = device();
-  const group = (label, list, name) => { const g = el('optgroup'); g.label = label; list.forEach(z => { const o = el('option', name(z)); o.value = z; g.append(o); }); s.append(g); };
-  s.replaceChildren(new Option(T.dontKnow, ''));
-  if (here) group(T.device, [here], city);
-  group(T.cities, WORDS.cities.filter(z => z !== here), city);
-  group(T.places, all.filter(z => z.includes('/')), z => z.replace(/_/g, ' '));
-  s.value = state.zone;
-}
-
-/* ---- loading a table ---- */
-function load(text, name, sample) {
-  if (text.trim()) start({ text, name, sample: !!sample });
-}
-function start(what) {
-  $('trouble').hidden = true;
-  Object.assign(state, { text: '', table: null, files: null, name: '', sample: false, also: false, col: null, zone: '', order: '', picks: [], hours: [], edges: [], marks: true, whole: false, chosen: null }, what);
-  check();
-}
-/** Files from the picker or dropped on the page. Each sheet that holds times counts as a file. */
-async function openFiles(list) {
-  const all = [];
-  $('trouble').hidden = false; $('trouble').textContent = T.opening;
-  for (const f of list) {
-    try {
-      const data = await f.arrayBuffer(), b = new Uint8Array(data), text = () => new TextDecoder(b[0] === 0xFF && b[1] === 0xFE ? 'utf-16le' : 'utf-8').decode(b);
-      const zip = b[0] === 0x50 && b[1] === 0x4B || b[0] === 0xD0 && b[1] === 0xCF, page = !zip && /\.xls$/i.test(f.name) && /<table[\s>]/i.test(text());
-      if (!zip && !page) { all.push({ name: f.name, ...Clock.readTable(text()) }); continue; }
-      const sheets = (await Excel.read(data)).filter(s => s.rows.length), timed = sheets.filter(s => Clock.timeColumns(s).length);
-      (timed.length ? timed : sheets.slice(0, 1)).forEach(s => all.push({ name: timed.length > 1 ? f.name + ' · ' + s.name : f.name, rows: s.rows, delim: ',', source: s.path ? { data, path: s.path } : null }));
-    } catch (e) {
-      $('trouble').textContent = e.message === 'old' ? T.oldExcel(f.name) : e.message === 'locked' ? T.locked(f.name) : e.message === 'unsupported' ? T.tooOld : T.unread(f.name);
-      return;
-    }
-  }
-  $('trouble').hidden = true;
-  const names = new Set(all.map(f => f.name));
-  if (names.size < all.length) all.forEach((f, i) => { f.name = (i + 1) + '. ' + f.name; });
-  if (all.filter(f => Clock.timeColumns(f).length).length > 1) start({ files: all });
-  else if (all.length) { const one = all.find(f => Clock.timeColumns(f).length) || all[0]; start({ table: one, name: one.name }); }
-}
-function check() {
-  $('start').hidden = $('idle').hidden = true;
-  $('loaded').hidden = $('result').hidden = false;
-  const table = state.files ? Clock.joinFiles(state.files, { order: state.order || undefined, file: T.file, time: T.time }) : state.table || Clock.readTable(state.text);
-  result = Clock.analyse(table, { col: state.col == null ? undefined : state.col, order: !state.files && state.order || undefined, city: state.chosen == null ? hinted() || undefined : undefined });
-  // Found again by what it is, since its place in the list can change between checks.
-  if (table.pieces) {
-    Object.assign(result.column, { orderUnsure: table.orderUnsure, late: table.late });
-    result.files.list.forEach(f => { f.label = inFiles(f.rowList); });
-  }
-  const which = state.chosen == null ? -1 : result.files.list.findIndex(f => fileKey(f) === state.chosen);
-  if (which >= 0) result = Clock.choose(result, which); else state.chosen = null;
-  result.blocks.forEach((b, i) => { b.margin = b.seen ? 0 : Math.max(5, b.early[1] - b.early[0], b.late[1] - b.late[0]); if (state.edges[i]) Clock.setEdges(result, b, ...state.edges[i]); });
-  if (table.pieces) result.blocks.forEach(b => { b.label = inFiles(result.at.slice(b.from, b.to)); });
-  const c = table.pieces ? [] : result.columns;
-  $('what').textContent = table.pieces ? table.pieces.map(p => p.name).join(' + ') : state.sample ? T.sampleName : state.name || T.pasted;
-  const timed = result.at ? result.at.length + result.zoned : null;
-  $('extra').textContent = table.pieces ? T.sizeFiles(table.pieces.length, timed) : T.size(table.rows.length, timed);
-  $('colBox').hidden = c.length < 2;
-  $('col').replaceChildren(...c.map(x => new Option(x.name || T.column(x.col + 1), x.id)));
-  if (result.column) $('col').value = result.column.id;
-  $('zone').value = state.zone;
-  draw();
-}
-
-/* ---- what the page says ---- */
-/** Rows of the joined table, named by the files they came from. */
-function inFiles(rowList) {
-  const t = result.table, first = t.index[rowList[0]], last = t.index[rowList[rowList.length - 1]], seen = {};
-  rowList.forEach(r => { const p = t.index[r][0]; seen[p] = (seen[p] || 0) + 1; });
-  const inside = Object.keys(seen), whole = inside.every(p => seen[p] >= result.at.filter(r => t.index[r][0] === +p).length);
-  if (whole) return inside.map(p => t.pieces[p].name).join(' + ');
-  return inside.length === 1 ? T.inFile(t.pieces[inside[0]].name, first[1] + 1, last[1] + 1) : inside.map(p => t.pieces[p].name).join(' + ');
-}
-const rowName = r => result.table.index ? result.table.index[r][1] + 1 : r + 1;   // the row in the person's own file
-const headline = b => result.table.pieces ? T.fileRuns(b.label, b.rows, Clock.range(b)) : b.scattered ? T.scattered(b.label, b.rows, Clock.range(b)) : T.headline(b.first, b.last, Clock.range(b));
-function draw() {
-  const bad = result.verdict === 'blocks', blocks = result.blocks, many = blocks.length > 1, col = result.column;
-  const mine = result.chosen != null, b0 = blocks[0], weak = t => result.unsure ? T.weak(t) : t, say = T[result.verdict];
-  const why = { city: () => T.weakText(city(hinted())), days: () => T.weakDays, edges: () => T.weakEdges }[result.why] || (() => T.explain);
-  const [title, text] = mine ? [T.chosen(b0.label, b0.first, b0.last, b0.rows), T.chosenText] : bad
-    ? [weak(many ? T.parts(blocks.length) : headline(b0)), (!many && b0.label && !b0.scattered && !result.table.pieces ? T.thisIs(b0.label) : '') + why()]
-    : say(result.at ? result.at.length : 0, Clock.LIMITS.minRows, result.marks);
-  $('verdict').firstElementChild.textContent = title;
-  $('verdict').lastElementChild.textContent = text;
-  const ok = result.verdict === 'ok', named = result.marks && !bad, exact = exactly(bad);
-  const choices = bad ? blocks.map(choiceFor) : [], wanted = choices.some(Boolean) || !bad && !!(exact.marks || exact.whole);
-  const ready = wanted && (!col.orderUnsure || state.order);
-  $('blocks').hidden = !bad;
-  $('take').hidden = !bad && !wanted;
-  $('ask').hidden = !result.at || !result.at.length && !result.marks;
-  $('where').textContent = named ? T.whereMarks : bad ? T.whereQ : T.whereMost;
-  $('hint').textContent = ok && hinted() ? T.sharper(city(hinted())) : '';
-  filesView(ok || result.chosen != null);
-
-  $('orderBox').hidden = !((bad || wanted) && col.orderUnsure);
-  $('order').value = state.order;
-
-  // A column that had zone marks loses them, so its new heading says whose clock it is on.
-  const tag = exact.marks || exact.whole ? T.tag + (lang === 'ar' ? '، ' : ', ') + city(state.zone) : T.tag;
-  fixed = ready ? Clock.repair(result, choices, tag, T.untitled, exact) : null;
-  exactView(bad, exact);
-  const others = bad || wanted ? Clock.otherTimes(result) : [];
-  $('alsoBox').hidden = !others.length;
-  $('alsoBox').lastElementChild.textContent = T.also(others.join(', '));
-  $('also').checked = state.also;
-  outs = ready ? Clock.repairAll(result, choices, { tag, untitled: T.untitled, also: state.also, ...exact }) : [];
-  // Copying must work for every file: whoever opens a shared link may not be allowed to save.
-  $('copy').hidden = outs.length > 1;
-  $('copies').replaceChildren(...(outs.length > 1 ? outs : []).map(o => { const k = el('button', T.copyOf(o.name)); k.type = 'button'; k.onclick = () => copyOut(o); return k; }));
-  if (bad) $('blocks').replaceChildren(...blocks.map((b, i) => blockView(b, i, choices[i], many)));
-  $('copy').disabled = $('save').disabled = !fixed;
-  status(fixed ? result.table.pieces ? T.repairedIn(fixed.changed, outs.map(o => o.name).join(', ')) : (sheet ? T.ready : T.repaired)(fixed.changed) : wanted ? T.needOrder : T.nothing);
-
-  const notes = [];
-  if (result.table.skipped && result.table.skipped.length) notes.push(T.skipped(result.table.skipped.join(', ')));
-  if (bad && col.late) notes.push(T.noteLate(col.late));
-  if (result.zoned && bad) notes.push(T.noteZoned(result.zoned));
-  if (result.blank) notes.push(T.noteBlank(result.blank));
-  if (result.unread && result.at) notes.push(T.noteUnread(result.unread));
-  if (col && col.orderMixed) notes.push(T.noteMixed);
-  if ((bad || wanted) && col.date !== undefined) notes.push(T.noteTwo);
-  if (result.verdict === 'ok' && result.alone) notes.push(T.noteAlone);
-  $('notes').replaceChildren(...notes.map(n => el('p', n)));
-  replyView();
-}
-/** What needs no rhythm: rows that name their zone, and a table that the person knows is all in UTC. */
-function exactly(bad) {
-  if (!state.zone) return {};
-  return { marks: result.marks && state.marks ? state.zone : '', whole: !bad && state.whole && result.at.length && moves(state.zone) ? state.zone : '' };
-}
-const moves = zone => result.at.some(r => Clock.offsetAt(zone, result.column.wall[r]));
-const clock = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-function exactView(bad, exact) {
-  const box = $('exact'), { at, column, marks } = result;
-  box.replaceChildren();
-  if (!state.zone || !at) return;
-  const here = city(state.zone);
-  if (marks) {
-    const l = el('label', null, 'pick'), i = el('input');
-    i.type = 'checkbox'; i.id = 'marks'; i.checked = state.marks;
-    i.onchange = () => { state.marks = i.checked; draw(); $('marks').focus(); };
-    l.append(i, el('span', T.bring(marks.rows, here))); box.append(l);
-  }
-  if (bad) return;
-  if (at.length && moves(state.zone)) {
-    const f = el('fieldset'), day = walls => { if (result.verdict === 'flat') return []; const d = Clock.dayOfWork(walls); return [clock(d.start), clock(d.end)]; };
-    const walls = at.map(r => column.wall[r]);
-    f.append(el('legend', marks ? T.plainQ : T.wholeQ));
-    [[false, T.asCity(here, ...day(walls))], [true, T.asUtc(here, ...day(walls.map(w => w + Clock.offsetAt(state.zone, w) * 6e4)))]].forEach(([v, t]) => {
-      const l = el('label'), i = el('input');
-      i.type = 'radio'; i.name = 'whole'; i.id = v ? 'inUtc' : 'inCity'; i.checked = state.whole === v;
-      i.onchange = () => { state.whole = v; draw(); $(i.id).focus(); };
-      l.append(i, t); f.append(l);
-    });
-    box.append(f);
-  }
-  const list = (exact.marks ? marks.list : []).concat(exact.whole ? at : []).sort((a, b) => a - b);
-  if (list.length) box.append(rowsTable(list.slice(0, 4), list.length));
-}
-function choiceFor(b, i) {
-  if (state.hours[i]) return { hours: +state.hours[i] };
-  if (!state.zone) return null;
-  if (result.chosen != null) return state.picks[i] === 'block' ? { from: 'utc', zone: state.zone, side: 'block' } : null;
-  const fit = Clock.utcFit(result, b, state.zone).fits;
-  const side = fit === 'block' ? 'block' : fit && state.picks[i];
-  return side ? { from: 'utc', zone: state.zone, side } : null;
-}
-function says(b, i, choice) {
-  if (choice && choice.hours) return T.setByYou(choice.hours);
-  if (!state.zone) return '';
-  const f = Clock.utcFit(result, b, state.zone), here = city(state.zone), a = Math.abs(f.min), z = Math.abs(f.max);
-  const lo = Math.min(a, z), hi = Math.max(a, z), ahead = f.max <= 0;
-  if (result.chosen != null) return hi ? T.chosenUtc(here, lo, hi, ahead) : T.fitsNone(here);
-  if (f.fits === 'block') return T.fitsBlock(here, lo, hi, ahead);
-  if (f.fits === 'rest') return T.fitsRest(here, lo, hi, ahead, b.rows, result.rest.n);
-  return f.fits === 'either' ? T.fitsEither(lo, hi) : T.fitsNone(here);
-}
-
-/* ---- one block ---- */
-function blockView(b, i, choice, many) {
-  const box = el('div', null, 'block');
-  if (many) { box.append(el('h3', headline(b))); if (b.label && !b.scattered) box.append(el('p', b.label, 'soft')); }
-  if (!b.seen) {
-    const e = el('div', null, 'edges');
-    e.append(el('p', T.edges(b.margin), 'soft'));
-    [[T.first, 'first'], [T.last, 'last']].forEach(([t, k]) => {
-      const l = el('label', t), n = el('input');
-      n.type = 'number'; n.inputMode = 'numeric'; n.min = 1; n.value = b[k]; n.id = k + i; l.htmlFor = n.id;
-      n.onchange = () => {
-        const v = k === 'first' ? [+n.value, b.last] : [b.first, +n.value];
-        if (v[1] > v[0] && Clock.setEdges(result, b, ...v)) state.edges[i] = [b.first, b.last];
-        draw();
-      };
-      l.append(n); e.append(l);
-    });
-    box.append(e);
-  }
-  if (b.why === 'days' && !result.unsure) box.append(el('p', T.weakDays, 'soft'));
-  const line = says(b, i, choice);
-  if (line) box.append(el('p', line, 'says'));
-  const mine = result.chosen != null, fit = state.zone && !state.hours[i] ? Clock.utcFit(result, b, state.zone) : null;
-  if (fit && (mine ? fit.min || fit.max : fit.fits === 'rest' || fit.fits === 'either')) {
-    const f = el('fieldset');
-    f.append(el('legend', T.whatToRepair));
-    [['', T.nothingYet], (mine || fit.fits === 'either') && ['block', T.these(b.rows)], !mine && ['rest', T.others(result.rest.n)]].filter(Boolean).forEach(([v, t]) => {
-      const l = el('label'), r = el('input');
-      r.type = 'radio'; r.name = 'side' + i; r.id = 'side' + i + (v || 'none'); r.checked = (state.picks[i] || '') === v;
-      r.onchange = () => { state.picks[i] = v; draw(); $(r.id).focus(); };
-      l.append(r, t); f.append(l);
-    });
-    box.append(f);
-  }
-  const own = el('label'), pick = el('select');
-  own.style.cssText = 'display:grid;gap:6px;margin-top:16px;font-weight:600;max-width:420px';
-  pick.id = 'hours' + i;
-  pick.append(new Option(T.choose, ''));
-  for (let h = 14; h >= -14; h -= 0.5) if (h) pick.append(new Option(T.ownChoice(h), h));
-  pick.value = state.hours[i] || '';
-  pick.onchange = () => { state.hours[i] = pick.value; draw(); $(pick.id).focus(); };
-  own.append(T.ownQ, pick);
-  box.append(own, chart(b, choice), rowsView(b, choice));
-  return box;
-}
-
-/* ---- the files side by side ---- */
-const fileKey = f => [f.first, f.last, f.rows].join('|');   // not the label, which changes with the language
-function filesView(open) {
-  const box = $('files'), list = result.files ? result.files.list : [];
-  box.hidden = list.length < 2;
-  box.replaceChildren();
-  if (list.length < 2) return;
-  const d = el('details');
-  d.open = open;
-  d.append(el('summary', T.filesTitle), el('p', T.filesText));
-  list.forEach((f, i) => {
-    const row = el('div', null, 'f'), day = el('div', null, 'day'), hrs = el('div', null, 'hrs'), foot = el('div', null, 'row'), top = Math.max(...f.counts);
-    row.append(el('b', f.label || T.rowsFrom(f.first, f.last, f.rows)));
-    if (f.label) row.append(el('span', result.files.scattered || result.table.pieces ? T.rowCount(f.rows) : T.rowsFrom(f.first, f.last, f.rows), 'soft'));
-    f.counts.forEach(c => { const h = el('i'); h.style.cssText = `background:var(--act);opacity:${(c / top).toFixed(2)}`; day.append(h); });
-    day.setAttribute('aria-hidden', 'true');
-    ['0:00', '6:00', '12:00', '18:00'].forEach(t => hrs.append(el('span', t)));
-    const pick = el('button', result.chosen === i ? T.takeBack : T.wrongOne);
-    pick.type = 'button'; pick.id = 'file' + i;
-    pick.onclick = () => { Object.assign(state, { chosen: result.chosen === i ? null : fileKey(f), picks: [], hours: [], edges: [] }); check(); $('verdict').scrollIntoView({ block: 'start' }); };
-    foot.append(el('span', T.between(clock(f.start), clock(f.end)), 'soft'), pick);
-    row.append(day, hrs, foot); d.append(row);
-  });
-  box.append(d);
-}
-
-/* ---- the day, hour by hour ---- */
-function movedCounts(b, choice) {
-  const out = Array(24).fill(0), { at, flagged, column } = result, rest = choice.side === 'rest';
-  for (let i = rest ? 0 : b.from; i < (rest ? at.length : b.to); i++) {
-    if (rest && flagged[i]) continue;
-    const w = column.wall[at[i]];
-    out[Clock.hourOf(choice.zone ? w + Clock.offsetAt(choice.zone, w) * 6e4 : w - choice.hours * 36e5)]++;
-  }
-  return out;
-}
-function chart(b, choice) {
-  const share = c => { const t = c.reduce((s, x) => s + x, 0); return c.map(x => x / t * 100); };
-  const lines = [[T.lineRest, 'var(--rest)', share(result.rest.counts)], [T.lineOdd, 'var(--odd)', share(b.counts)]];
-  if (choice) lines.push([choice.side === 'rest' ? T.lineRestFixed : T.lineFixed, 'var(--fix)', share(movedCounts(b, choice))]);
-  const p = result.rest.profile, sum6 = h => [0, 1, 2, 3, 4, 5].reduce((s, k) => s + p[(h + k) % 24], 0);
-  let quiet = 0; for (let h = 1; h < 24; h++) if (sum6(h) < sum6(quiet)) quiet = h;
-
-  const wrap = el('div', null, 'chart'), NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), tip = el('div', null, 'tip');
-  const add = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text) e.textContent = text; svg.append(e); return e; };
-  tip.hidden = true;
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', T.chartLabel);
-  const top = Math.ceil(Math.max(...lines.flatMap(l => l[2])) / 2) * 2, H = 220, A = 26, B = 192;
-  let W = 0, cross = null;
-  const x = h => 2 + h / 23 * (W - 4), y = v => B - v / top * (B - A);
-  const paint = () => {
-    W = svg.clientWidth; if (!W) return;
-    svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const step = (W - 4) / 23, bands = quiet + 5 > 23 ? [[quiet, 23], [0, (quiet + 5) % 24]] : [[quiet, quiet + 5]];
-    const wide = bands.reduce((m, z) => z[1] - z[0] > m[1] - m[0] ? z : m);
-    bands.forEach(([a, z]) => { const l = Math.max(0, x(a) - step / 2), r = Math.min(W, x(z) + step / 2); add('rect', { x: l, y: A - 22, width: r - l, height: B - A + 22, fill: 'var(--night)' }); });
-    add('text', { x: Math.max(6, x(wide[0]) - step / 2 + 8), y: A - 6 }, T.asleep);
-    add('line', { x1: 0, x2: W, y1: B, y2: B, stroke: 'var(--line)' });
-    [0, 6, 12, 18].forEach(h => add('text', { x: x(h), y: B + 20, 'text-anchor': h ? 'middle' : 'start' }, h + ':00'));
-    lines.forEach(([, colour, v], n) => add('path', { d: v.map((s, h) => (h ? 'L' : 'M') + x(h).toFixed(1) + ' ' + y(s).toFixed(1)).join(''), fill: 'none', stroke: colour, 'stroke-width': n ? 2.5 : 2, 'stroke-linejoin': 'round' }));
-    cross = add('line', { y1: A - 22, y2: B, stroke: 'var(--soft)', visibility: 'hidden' });
-  };
-  const ro = new ResizeObserver(paint); ro.observe(svg);
-  svg.onpointermove = svg.onpointerdown = e => {
-    const h = Math.max(0, Math.min(23, Math.round((e.offsetX - 2) / (W - 4) * 23)));
-    cross.setAttribute('x1', x(h)); cross.setAttribute('x2', x(h)); cross.setAttribute('visibility', 'visible');
-    tip.replaceChildren(el('b', T.hourSpan(h)), ...lines.map(([t, c, v]) => { const d = el('div'), k = el('i'); k.style.cssText = `display:inline-block;width:14px;height:3px;margin-inline-end:7px;vertical-align:middle;background:${c}`; d.append(k, el('b', v[h].toFixed(1) + '%'), ' ' + t); return d; }));
-    tip.hidden = false;
-    tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x(h) + (x(h) > W / 2 ? -tip.offsetWidth - 12 : 12))) + 'px';
-  };
-  svg.onpointerleave = () => { tip.hidden = true; if (cross) cross.setAttribute('visibility', 'hidden'); };
-
-  const keys = el('div', null, 'keys');
-  lines.forEach(([t, c]) => { const k = el('span'), i = el('i'); i.style.background = c; k.append(i, t); keys.append(k); });
-  const more = el('details'), t = el('table');
-  more.append(el('summary', T.numbers), t);
-  t.append(line('th', [T.hour, ...lines.map(l => l[0])]), ...Array.from({ length: 24 }, (_, h) => line('td', [h + ':00', ...lines.map(l => l[2][h].toFixed(1) + '%')])));
-  wrap.append(svg, tip, keys, more);
-  return wrap;
-}
-function line(tag, cells) { const r = el('tr'); cells.forEach(c => { const e = el(tag); e.append(el('bdi', c)); r.append(e); }); return r; }
-
-function rowsView(b, choice) {
-  const rest = choice && choice.side === 'rest', show = [];
-  for (let i = rest ? 0 : b.from; show.length < 4 && i < result.at.length; i++) if (!rest || !result.flagged[i]) show.push(result.at[i]);
-  return rowsTable(show, rest ? result.rest.n : b.rows);
-}
-function rowsTable(show, all) {
-  const t = el('table'), col = result.column;
-  t.append(line('th', fixed ? [T.row, T.now, T.after] : [T.row, T.now]));
-  show.forEach(r => { const tr = line('td', [num(rowName(r)), col.cells[r].cell, ...(fixed ? [fixed.cells[r]] : [])]); if (fixed) tr.lastChild.className = 'new'; t.append(tr); });
-  const n = all - show.length;
-  if (n > 0) { const tr = el('tr'), td = el('td', T.more(n), 'soft'); td.colSpan = 3; tr.append(td); t.append(tr); }
-  return t;
-}
-
-/* ---- an answer to send back: what was found, never what was in the table ---- */
-const answers = {};
-function replyView() {
-  const bad = result.verdict === 'blocks', mine = result.chosen != null, asks = [bad && !mine && ['knew', T.askKnew], bad && ['right', T.askRight], result.at && ['next', T.askNext]].filter(Boolean);
-  $('reply').hidden = !!sheet;
-  if (sheet) return;
-  $('asks').replaceChildren(...asks.map(([key, text]) => {
-    const f = el('fieldset'), row = el('div', null, 'row');
-    f.append(el('legend', text), row);
-    ['yes', 'no', 'unsureYet'].forEach(v => {
-      const l = el('label'), i = el('input');
-      i.type = 'radio'; i.name = 'ask-' + key; i.id = 'ask-' + key + '-' + v; i.checked = answers[key] === v;
-      i.onchange = () => { answers[key] = v; summary(); };
-      l.append(i, T[v]); row.append(l);
-    });
-    return f;
-  }));
-  const summary = () => {
-    const say = k => asks.some(a => a[0] === k) && answers[k] ? T[answers[k]] : '', fits = bad && state.zone && !mine ? result.blocks.map(b => Clock.utcFit(result, b, state.zone).fits) : [];
-    $('replySaid').textContent = '';
-    $('summary').textContent = T.reply({
-      rows: result.at ? result.at.length + result.zoned : 0, files: result.table.pieces ? result.table.pieces.length : 1, how: mine ? 'hand' : result.unsure ? 'weak' : 'firm',
-      found: result.blocks.map(b => ({ rows: b.rows, range: mine ? null : Clock.range(b) })), why: bad ? '' : T[result.verdict](result.at ? result.at.length : 0, Clock.LIMITS.minRows, result.marks)[0],
-      city: bad && state.zone ? city(state.zone) : '', utc: fits.length ? fits.some(Boolean) : null, knew: say('knew'), right: say('right'), next: say('next')
-    });
-  };
-  summary();
-}
-$('replyCopy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('summary').textContent); $('replySaid').textContent = T.replyDone; }
-  catch { getSelection().selectAllChildren($('summary')); }   // copying refused: at least select it
-};
-
-/* ---- taking it away ---- */
-function status(t) { $('status').textContent = t; }
-$('copy').onclick = () => sheet ? write() : copyOut(outs[0]);
-async function copyOut(o) {
-  const cols = o.columns, lines = cols[0].cells.map((c, i) => cols.map(x => x.cells[i]).join('\t'));
-  try { await navigator.clipboard.writeText(lines.join('\n')); status(T.copied(lines.length, cols.length)); }
-  catch { status(T.copyFailed); }
-}
-/** One file to save for each file that was wrong. An .xlsx comes back as the same workbook. */
-async function filesToSave() {
-  const books = new Map(), out = [];
-  const named = (name, ext) => (name || (state.sample ? 'sample' : state.name) || 'table').replace(/ · .*$/, '').replace(/\.(xlsx?|csv|tsv|txt)$/i, '').replace(/[\\/:*?"<>|]+/g, '-') + '-repaired.' + ext;
-  for (const o of outs) {
-    const src = o.table.source;
-    if (!src) { out.push({ filename: named(o.name, 'csv'), data: new Blob([Clock.csvOf(o)], { type: 'text/csv' }) }); continue; }
-    if (!books.has(src.data)) books.set(src.data, { name: o.name || state.name, jobs: [], outs: [] });
-    const b = books.get(src.data);
-    b.outs.push(o);
-    b.jobs.push({ path: src.path, columns: o.columns.map(c => ({ like: c.column.col, both: c.column.date !== undefined, head: c.column.head, cells: c.cells, walls: c.walls })) });
-  }
-  for (const [data, b] of books) {
-    try { out.push({ filename: named(b.name, 'xlsx'), book: true, data: new Blob([await Excel.addColumns(data, b.jobs)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) }); }
-    catch { b.outs.forEach(o => out.push({ filename: named(o.name.replace(/ · /, ' - '), 'csv'), data: new Blob([Clock.csvOf(o)], { type: 'text/csv' }) })); }
-  }
-  return out;
-}
-$('save').onclick = async () => {
-  const files = await filesToSave();
-  for (const { filename, data } of files) {
-    if (saver) { try { await saver.save({ filename, data }); } catch { status(T.notSaved); return; } continue; }
-    const a = el('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
-  }
-  status(T.saved(files.map(f => f.filename).join(', '), files.some(f => f.book)));
-};
-// Inside claude.ai a page may only save through its host. Elsewhere this does nothing.
-if (window.claude && claude.use) { $('save').hidden = true; claude.use('downloads').then(d => { saver = d; $('save').hidden = !d; }).catch(() => {}); }
-
-/* ---- events ---- */
-$('paste').addEventListener('paste', e => { const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (t && t.includes('\n')) { e.preventDefault(); load(t, ''); } });
-let wait; $('paste').addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(() => { const t = $('paste').value; if (t.split('\n').length > 5) load(t, ''); }, 700); });
-$('file').onchange = async e => { await openFiles([...e.target.files]); e.target.value = ''; };
-$('also').onchange = e => { state.also = e.target.checked; draw(); $('also').focus(); };
-addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); if (!sheet && e.dataTransfer.files.length) openFiles([...e.dataTransfer.files]); });
-$('sample').onclick = () => load(WORDS.sample($('sampleData').textContent, lang), '', true);
-$('again').onclick = () => { if (sheet) return pull(); Object.assign(state, { text: '', table: null, files: null, sample: false }); $('paste').value = ''; $('start').hidden = $('idle').hidden = false; $('loaded').hidden = $('result').hidden = true; $('paste').focus(); };
-$('col').onchange = e => { Object.assign(state, { col: e.target.value, order: '', picks: [], hours: [], edges: [], marks: true, whole: false, chosen: null }); check(); };
-$('zone').onchange = e => { state.zone = e.target.value; state.picks = []; if (state.chosen == null && (result.unsure || result.verdict !== 'blocks')) check(); else draw(); };
-$('order').onchange = e => { state.order = e.target.value; state.edges = []; check(); };
-
-$('lang').onclick = () => {
-  const next = lang === 'ar' ? 'en' : 'ar';
-  try { localStorage.setItem('clockdoctor-lang', next); } catch {}
-  if (sheet || location.hash === '#' + next) speak(next); else location.hash = next;
-};
-addEventListener('hashchange', () => { if (wanted() !== lang) speak(wanted()); });
-speak(wanted());
-
-/* ---- as a sidebar in Google Sheets ---- */
-function pull() {
-  $('start').hidden = $('idle').hidden = $('save').hidden = true;
-  $('loaded').hidden = false; $('again').disabled = true; $('extra').textContent = T.reading;
-  const done = () => { $('again').disabled = false; };
-  sheet.run.withSuccessHandler(d => {
-    done();
-    Object.assign(state, { id: d.id, name: d.name, home: d.zone, table: { rows: d.rows, delim: '\t' }, col: null, order: '', picks: [], hours: [], edges: [], marks: true, whole: false, chosen: null });
-    let kept = null; try { kept = localStorage.getItem('clockdoctor-lang'); } catch {}
-    speak(kept || d.lang);
-  }).withFailureHandler(() => { done(); $('extra').textContent = T.failed; }).readForSidebar();
-}
-function write() {
-  const rows = result.table.rows, read = c => ({ col: c, old: rows.map(r => r[c]) });
-  const columns = outs[0].columns.map(({ column: c, cells, walls }) => {
-    const two = c.date !== undefined, moved = [];
-    cells.forEach((x, r) => { if (r !== c.head && x !== (two ? '' : rows[r][c.col])) moved.push([r, x, walls[r]]); });
-    return { col: c.col, date: two ? c.date : null, watch: [read(c.col), ...(two ? [read(c.date)] : [])], moved, head: c.head, heading: c.head < 0 ? '' : cells[c.head] };
-  });
-  $('copy').disabled = true; status(T.writing);
-  sheet.run.withSuccessHandler(d => status(d.ok ? T.written(d.changed, d.column) : T.moved)).withFailureHandler(() => status(T.failed))
-    .writeColumns({ id: state.id, changed: fixed.changed, columns });
-}
-if (sheet) { document.body.classList.add('sheet'); document.documentElement.dataset.theme = 'light'; pull(); }
-
-const hot = window.claude && claude.hot;
-const boot = d => { if (d && d.text) { Object.assign(state, d); check(); } };
-if (hot) { if (hot.snapshot) hot.snapshot(() => state.files || state.table || state.text.length > 2e6 ? {} : state); if (hot.ready) hot.ready(boot); else boot(hot.data); }
-}
+/*PAGE*/
 </script>
 </body>
 </html>

@@ -1,49 +1,64 @@
 # ClockDoctor
 
-Finds the rows in your spreadsheet that are on another country's clock.
+**Your busiest hour may be wrong.** ClockDoctor finds the rows in a spreadsheet that run hours early or late because another system wrote them on another clock, and repairs them.
 
-**[Open the page](https://jssrom.github.io/clock-doctor/#en)** · **[افتح الصفحة بالعربية](https://jssrom.github.io/clock-doctor/#ar)**
+**[Open the page](https://jssrom.github.io/clock-doctor/#en)** · **[افتح الصفحة بالعربية](https://jssrom.github.io/clock-doctor/#ar)** · [Short guides](https://jssrom.github.io/clock-doctor/guides/en.html) · [Privacy](https://jssrom.github.io/clock-doctor/guides/privacy-en.html)
+
+![The same day before and after the repair](icons/preview.png)
 
 Paste two exports into one table and part of it may be hours off, because one system stores local time and the other stores UTC. Nothing looks wrong: 17:32 is a normal time either way. ClockDoctor finds that part from the rhythm of people, who sleep at night and are busy by day.
 
 ## Use it
 
-Open the page above, or download `index.html` and open it in a browser. It is one file, works offline and sends nothing anywhere. It speaks English and Arabic: add `#ar` or `#en` to the address to choose.
+Free, no sign-up, English and Arabic. Your table never leaves your device, and the page works with no internet after the first visit. On a phone, add it to the Home Screen and it opens like an app. On Android you can then share a file to it from Mail or WhatsApp.
 
-1. Paste a table, or open Excel files (`.xlsx`, or `.xls` from Excel 97 on) or CSV files, or press **Try a sample**. Open two or more files together to compare them without pasting: they may have different columns and different ways of writing dates.
-2. If a run of rows is out of step, it shows which rows and by about how many hours.
-3. Answer one question: where were the other rows recorded?
-4. Copy the repaired column, or save the file. An `.xlsx` comes back as the same workbook with the new column at the end, everything else untouched. Other files come back as CSV with the new column beside the old one. Other time columns in the same rows, such as a time out, can be repaired with it.
+1. **Add.** Open a file (`.xlsx`, `.xls`, `.ods`, `.csv` or `.json`), paste a table, or try the sample. Open two or more files to compare them.
+2. **Answer.** If some rows are out of step, it shows which ones and by about how much, and asks one question: where were the other rows recorded?
+3. **Save.** You get a copy with one new column. An `.xlsx` comes back as the same workbook with the column at the end, everything else untouched. Your own file is never changed.
 
-Nothing is changed before you answer, and the old column is never touched.
+It also tells you what the repair changes, gives you one row to check, and can keep a picture, a report to print, and a monthly reminder. Next month the same table is repaired with one press.
 
-Rows that name their own zone, such as `17:32 UTC`, `17:32 EST` or `17:32+04:00`, need no guessing. If one column mixes them, choose a city and every such row is converted exactly. A whole table that you know is in UTC can be converted the same way, however few rows it has.
+Rows that name their own zone, such as `17:32 UTC`, `17:32 EST` or `17:32+04:00`, need no guessing: choose a city and every such row is converted exactly. So is a whole table that you know is in UTC, or one from a clock that never moved for summer time, however few rows it has.
 
-To find a wrong part by rhythm, it needs a few hundred rows from each source, with the date and time in one column or in two. It cannot prove a gap of one or two hours, but it shows each file's day side by side so that someone who knows the shop can. It cannot judge machines that run day and night. A branch with other opening hours, or one person who works late, can look like a wrong clock. [RESULTS.md](RESULTS.md) has the measured results, a trial on real public files, and the known limits.
+To find a wrong part by rhythm, it needs a few hundred rows from each source. It cannot prove a gap of one or two hours, but it shows each file's day side by side so that someone who knows the shop can. It cannot judge machines that run day and night. A branch with other opening hours, or one person who works late, can look like a wrong clock. [RESULTS.md](RESULTS.md) has the measured results, a trial on ninety real public files, and the known limits.
+
+Want to hear from the people you send it to? A link that ends in `?ask` shows them three questions and a summary to send back, with nothing from their table in it.
+
+## Other ways to use it
+
+| Where | How |
+|---|---|
+| Google Sheets | A menu, a formula `=CHECKCLOCK(A:C)` and an optional weekly check. [How to install it](addon/README.md) |
+| Command line | `node cli.js exports/ --city Muscat`, and `--fix` to write repaired copies |
+| Claude and other assistants | A connector that runs on your computer. [How to add it](docs/assistants.md) |
+| Your own code | See below |
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `clock.js` | The engine. No dependencies |
-| `excel.js` | Reads Excel files in the browser and adds columns to `.xlsx`, without a library |
-| `words.js` | Everything the page says, in English and Arabic |
-| `shell.html` | The page without the engine, words, Excel reader and sample |
-| `index.html` | The finished page, made by `npm run build`, like `addon/Code.gs`. Do not edit these by hand |
+| `clock.js` | The engine: finds and repairs. No dependencies |
+| `excel.js` | Reads Excel and OpenDocument files, and adds columns to `.xlsx`, without a library |
+| `desk.js` | Opens files, runs the engine, and gives a screen what it needs. The page runs it on a background thread |
+| `words.js` | Everything it says, in English and Arabic |
+| `shell.html`, `page.js` | The page: its layout, and what happens when you press something |
+| `index.html`, `addon/Code.gs` | The finished page and add-on, made by `npm run build`. Do not edit these by hand |
+| `cli.js`, `mcp.js` | The command line and the connector |
+| `sw.js`, `app.webmanifest`, `icons/` | What makes it an app that opens with no internet |
+| `guides/` | Short how-to pages, made by `guides/make.js` |
 | `sample/two-systems.csv` | Invented sales, five branches. Rows 1,402 to 2,101 are in UTC |
-| `addon/` | The Google Sheets add-on. [How to install it](addon/README.md) |
-| `test/` | Tests, and the accuracy measurement |
-| `RESULTS.md` | How often it is right, and what it cannot do |
-| `docs/article-ar.md`, `docs/article-en.md` | An article on the problem, and how to find it in Excel by hand |
+| `test/` | Tests, the accuracy measurement, and `real-files.json`: 90 public files and the right answer for each |
+| `docs/` | A one-minute article in both languages, and notes for assistants |
 
 ## Work on it
 
 Needs Node 18 or newer. There is nothing to install.
 
 ```sh
-npm test           # the engine, the Excel reader and the add-on
-npm run test:page  # the page itself, in Chrome. Needs Playwright
-npm run build      # rebuild the sample, index.html and the add-on
+npm test           # the engine, the file readers, the add-on, the command line and the connector
+npm run test:page  # the page itself, in Chrome. Needs Playwright. BROWSER=webkit or firefox for the others
+npm run test:real /some/folder   # the 90 public files (downloads about 2 GB the first time)
+npm run build      # rebuild the sample, index.html, the add-on and the guides
 npm run measure    # accuracy on invented tables; test/measure.js explains real ones
 ```
 
@@ -60,7 +75,7 @@ Clock.repair(result, [{ from: 'utc', zone: 'America/New_York' }]);   // { cells,
 
 // Rows that name their zone, and a whole table known to be in UTC:
 result.marks;                              // { rows, plain, names: ['UTC', 'EST'], mixed: true, list } or undefined
-Clock.repair(result, [], 'repaired', 'Time', { marks: 'Asia/Muscat', whole: 'Asia/Muscat' });
+Clock.repair(result, [], 'repaired', 'Time', { marks: 'Asia/Muscat', whole: 'Asia/Muscat' });   // and from: 'winter' for a clock without summer time
 
 // Several files at once, each with its own columns:
 const joined = Clock.analyse(Clock.joinFiles([{ name: 'till.csv', ...Clock.readTable(a) }, { name: 'web.csv', ...Clock.readTable(b) }]));

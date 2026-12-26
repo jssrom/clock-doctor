@@ -15,6 +15,14 @@ One paste. It needs a computer, because the Google Sheets phone app has no scrip
 
 The script asks for this one spreadsheet only, not for your other files. Copying the spreadsheet copies the script with it, so one prepared sheet can be handed to someone else.
 
+## The formula
+
+`=CHECKCLOCK(A1:C5000)` says in one cell what it finds, and updates when the rows change. Give it the whole table, heading included, so that it can name the branch or file. It repairs nothing.
+
+## A check every Monday
+
+[`Weekly.gs`](Weekly.gs) is optional. It looks at every sheet once a week and sends one email, to you, only when something is off. It is a separate file because it needs two more permissions: to send email as you, and to run while you are away. The steps are at the top of the file.
+
 ## Check these by hand the first time
 
 The tests run against a stand-in for Google Sheets, and every call to Google was compared with Google's reference pages on 25 December 2026. Neither proves how it behaves in a real sheet. Import `sample/two-systems.csv` into a new sheet, then:
@@ -23,6 +31,7 @@ The tests run against a stand-in for Google Sheets, and every call to Google was
 - [ ] After choosing New York and pressing the button, column C is new and shows dates. C1402 is 2026-11-02 00:08.
 - [ ] Column B is unchanged.
 - [ ] **Check the clock** again says "No part stands out."
+- [ ] In an empty cell, `=CHECKCLOCK(A1:C3501)` names rows 1,402 to 2,101.
 - [ ] In a new sheet, pasting the sample shows a short message at the bottom right.
 - [ ] Pasting the sample without the Queens rows shows nothing.
 
@@ -31,5 +40,7 @@ The tests run against a stand-in for Google Sheets, and every call to Google was
 - Tick the box in the sidebar to repair a time out together with its time in.
 - When the date and the time are in two columns, the new column holds both, beside the time.
 - The quiet check skips sheets above 60,000 rows, since Google stops it after 30 seconds. The menu still works there.
+- The formula works on up to about 60,000 rows. Google stops any formula after 30 seconds.
 - To undo, delete the new column.
-- Publishing it in Google's add-on store needs a Google Cloud project and a review by Google. That is not done.
+- If the spreadsheet is set to another time zone than the city you choose, the sidebar says so.
+- It is not in Google's add-on store. That needs a Google Cloud project, and a review by Google. [`store.md`](store.md) has the text and the settings ready.
