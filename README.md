@@ -48,7 +48,7 @@ Want to hear from the people you send it to? A link that ends in `?ask` shows th
 | `guides/` | Short how-to pages, made by `guides/make.js` |
 | `sample/two-systems.csv` | Invented sales, five branches. Rows 1,402 to 2,101 are in UTC |
 | `test/` | Tests, the accuracy measurement, and `real-files.json`: 90 public files and the right answer for each |
-| `docs/` | A one-minute article in both languages, and notes for assistants |
+| `docs/` | A one-minute article, [on the site in English](https://jssrom.github.io/clock-doctor/guides/dawn-en.html) and [Arabic](https://jssrom.github.io/clock-doctor/guides/dawn-ar.html), and notes for assistants |
 
 ## Work on it
 

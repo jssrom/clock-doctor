@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لماذا يشتري زبائنك قبل الفجر؟ · ClockDoctor</title>
+<meta name="description" content="ملفان في جدول واحد، أحدهما بالتوقيت المحلي والآخر بتوقيت UTC، قد يجعلان ساعة الذروة خاطئة. كيف يحدث هذا، وكيف تكتشفه.">
+<meta property="og:title" content="لماذا يشتري زبائنك قبل الفجر؟"><meta property="og:image" content="https://jssrom.github.io/clock-doctor/icons/preview.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jssrom.github.io/clock-doctor/guides/dawn-ar.html">
+<link rel="alternate" hreflang="en" href="https://jssrom.github.io/clock-doctor/guides/dawn-en.html">
+<link rel="alternate" hreflang="ar" href="https://jssrom.github.io/clock-doctor/guides/dawn-ar.html">
+<link rel="icon" href="../icons/icon-192.png">
+<style>:root{color-scheme:light dark;--bg:light-dark(#fff,#101a1c);--ink:light-dark(#14252a,#e8efef);--soft:light-dark(#51646a,#a3b5b8);--act:light-dark(#0f5c68,#7fd0dc);--on:light-dark(#fff,#0a2126);--night:light-dark(#e9eff0,#1b2c30)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.6 "IBM Plex Sans",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+[dir=rtl] body{font-family:"IBM Plex Sans Arabic","SF Arabic",system-ui,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;line-height:1.85}
+header{background:#14343b;color:#fff}.in{max-width:680px;margin:0 auto;padding:18px 20px}header .in{display:flex;justify-content:space-between;align-items:center}header a{color:#fff;text-decoration:none;display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px}header a[lang]{font-weight:500}header svg{width:32px}
+main{padding-bottom:56px!important}h1{font-size:clamp(1.7rem,6vw,2.3rem);line-height:1.2;letter-spacing:-.015em;margin:18px 0 14px;text-wrap:balance}h2{font-size:1.25rem;margin:30px 0 6px}[dir=rtl] h1,[dir=rtl] h2{letter-spacing:0;line-height:1.5}p{margin:0 0 12px}li{margin-bottom:8px}ol,ul{padding-inline-start:24px;margin:8px 0}
+a{color:var(--act);text-underline-offset:3px}code{direction:ltr;unicode-bidi:isolate;background:var(--night);padding:2px 6px;border-radius:5px;font-size:.92em}
+.go{margin-top:34px;padding:20px;border-radius:10px;background:var(--night)}.go a{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:8px;background:var(--act);color:var(--on);font-weight:600;text-decoration:none}.list{list-style:none;padding:0}.bare{padding:0;background:none}.list a{display:block;padding:11px 0;font-weight:600}</style>
+</head>
+<body>
+<header><div class="in"><a href="../#ar" dir="ltr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><g><circle cx="32" cy="32" r="27" fill="#fff"/><circle cx="32" cy="32" r="27" fill="none" stroke="#7fd0dc" stroke-width="5"/><path d="M32 16v17l-11 7" fill="none" stroke="#14343b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-38 45 46)"><rect x="25" y="37.5" width="40" height="17" rx="8.5" fill="#ff8f66" stroke="#14343b" stroke-width="2.5"/><rect x="37" y="38.8" width="16" height="14.4" fill="#ffd3bf"/><g fill="#14343b"><circle cx="41.5" cy="43.5" r="1.5"/><circle cx="48.5" cy="43.5" r="1.5"/><circle cx="41.5" cy="49" r="1.5"/><circle cx="48.5" cy="49" r="1.5"/></g></g></g></svg>ClockDoctor</a><a href="dawn-en.html" lang="en">English</a></div></header>
+<main class="in">
+<h1>لماذا يشتري زبائنك قبل الفجر؟</h1>
+<p>متجر عنده نظامان للبيع. في آخر الشهر تلصق الموظفة الملفين في جدول واحد لتعرف ساعة الذروة، فيقول الجدول إن كثيرين يشترون في الثالثة فجرًا، والمتجر مغلق. (القصة مخترعة، لكن المشكلة حقيقية.)</p>
+<p>لم يخطئ أحد في الإدخال. النظام الأول يكتب الوقت المحلي، والثاني يكتب التوقيت العالمي UTC. والخلية التي فيها 17:32 تبدو سليمة في الحالتين، فلا ينتبه أحد، ويُبنى عليها جدول العمل.</p>
+<p>وهذا يحدث لأناس حقيقيين. سأل مستخدم في منتدى Splunk عن <a href="https://community.splunk.com/t5/Splunk-Search/Why-are-there-two-different-time-formats-in-the-columns/m-p/363877/highlight/true">عمود واحد بعض أوقاته بتوقيت شرق أمريكا وبعضها بتوقيت UTC</a>. واشتكى آخر في منتدى Odoo من أن <a href="https://www.odoo.com/forum/help-1/question/attendance-timing-is-different-when-exporting-the-attendance-28146">ملف الحضور يخرج بتوقيت UTC</a>.</p>
+<p>الناس ينامون ليلًا، وهذا يكشف الخطأ. احسب عدد الصفوف في كل ساعة، لكل ملف وحده. إذا هدأ ملف بين 1 و6 صباحًا، وهدأ الآخر بين 9 مساءً و2 صباحًا، فأحدهما بتوقيت آخر.</p>
+<p>يمكنك أن تفعل ذلك <a href="excel-ar.html">بيدك في Excel</a>، أو أن تفتح الملف في <a href="../#ar">ClockDoctor</a>. هو مجاني، ويسألك سؤالًا واحدًا، وجدولك يبقى على جهازك.</p>
+<div class="go bare"><a href="../#ar">افحص ملفك</a></div>
+<p style="margin-top:24px"><a href="ar.html">كل الأدلة</a></p>
+</main>
+</body>
+</html>

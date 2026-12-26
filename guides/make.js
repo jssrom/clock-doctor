@@ -6,7 +6,17 @@ const SRC = {
   odoo1: 'https://www.odoo.com/forum/help-1/how-to-export-date-time-as-per-my-timezone-in-odoo-11-154894', odoo2: 'https://www.odoo.com/forum/help-1/datetime-and-timezone-settings-in-hrattendance-279622',
   shop: 'https://help.shopify.com/en/manual/orders/export-orders', sheets: 'https://support.google.com/docs/answer/58515', pq: 'https://learn.microsoft.com/en-us/powerquery-m/datetimezone-tolocal', pq2: 'https://learn.microsoft.com/en-us/powerquery-m/m-local-fixed-utc-variants'
 };
+/* The article is written once, in docs/article-en.md and docs/article-ar.md. Here it becomes a page, with links inside the site made short. */
+const article = (lang, about) => {
+  const [head, ...parts] = fs.readFileSync(path.join(__dirname, `../docs/article-${lang}.md`), 'utf8').trim().split(/\n{2,}/), title = head.replace(/^# /, '');
+  const body = parts.map(p => '<p>' + p.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => L(t, u.replace(SITE + 'guides/', '').replace(SITE, '../'))) + '</p>').join('\n');
+  return { title, short: title, about, body: '\n' + body };
+};
 const pages = {
+  dawn: {
+    en: article('en', 'Two exports in one sheet, one in local time and one in UTC, can make the busiest hour wrong. How it happens, and how to spot it.'),
+    ar: article('ar', 'ملفان في جدول واحد، أحدهما بالتوقيت المحلي والآخر بتوقيت UTC، قد يجعلان ساعة الذروة خاطئة. كيف يحدث هذا، وكيف تكتشفه.')
+  },
   excel: {
     en: { title: 'Excel times are hours off: how to find it and fix it', short: 'Excel: times are 3, 4 or 5 hours off', body: `
 <p>If a whole export is 4 hours early in Muscat, or 5 hours late in New York, the file is most likely in UTC, the world's common clock. Excel shows the time that is written and does not convert it.</p>
@@ -118,7 +128,7 @@ const CSS = `:root{color-scheme:light dark;--bg:light-dark(#fff,#101a1c);--ink:l
 header{background:#14343b;color:#fff}.in{max-width:680px;margin:0 auto;padding:18px 20px}header .in{display:flex;justify-content:space-between;align-items:center}header a{color:#fff;text-decoration:none;display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px}header a[lang]{font-weight:500}header svg{width:32px}
 main{padding-bottom:56px!important}h1{font-size:clamp(1.7rem,6vw,2.3rem);line-height:1.2;letter-spacing:-.015em;margin:18px 0 14px;text-wrap:balance}h2{font-size:1.25rem;margin:30px 0 6px}[dir=rtl] h1,[dir=rtl] h2{letter-spacing:0;line-height:1.5}p{margin:0 0 12px}li{margin-bottom:8px}ol,ul{padding-inline-start:24px;margin:8px 0}
 a{color:var(--act);text-underline-offset:3px}code{direction:ltr;unicode-bidi:isolate;background:var(--night);padding:2px 6px;border-radius:5px;font-size:.92em}
-.go{margin-top:34px;padding:20px;border-radius:10px;background:var(--night)}.go a{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:8px;background:var(--act);color:var(--on);font-weight:600;text-decoration:none}.list{list-style:none;padding:0}.list a{display:flex;align-items:center;min-height:48px;font-weight:600}`;
+.go{margin-top:34px;padding:20px;border-radius:10px;background:var(--night)}.go a{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:8px;background:var(--act);color:var(--on);font-weight:600;text-decoration:none}.list{list-style:none;padding:0}.bare{padding:0;background:none}.list a{display:block;padding:11px 0;font-weight:600}`;
 const page = (name, lang, title, body, about) => `<!DOCTYPE html>
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
 <head>
@@ -145,7 +155,7 @@ for (const lang of ['en', 'ar']) {
   const t = say[lang], go = `\n<div class="go"><p>${t.pitch}</p><a href="../#${lang}">${t.go}</a></div>`;
   for (const k of Object.keys(pages)) {
     const p = pages[k][lang];
-    save(`${k}-${lang}.html`, page(`${k}-${lang}.html`, lang, p.title, p.body + (k === 'privacy' || k === 'terms' ? '' : go) + `\n<p style="margin-top:24px"><a href="${lang}.html">${t.all}</a></p>`, p.body.trim().split('</p>')[0]));
+    save(`${k}-${lang}.html`, page(`${k}-${lang}.html`, lang, p.title, p.body + (k === 'privacy' || k === 'terms' ? '' : k === 'dawn' ? go.replace(`<p>${t.pitch}</p>`, '').replace('"go"', '"go bare"') : go) + `\n<p style="margin-top:24px"><a href="${lang}.html">${t.all}</a></p>`, p.about || p.body.trim().split('</p>')[0]));
   }
   save(`${lang}.html`, page(`${lang}.html`, lang, t.index, `\n<p>${t.lead}</p>\n<ul class="list">${Object.keys(pages).map(k => `<li><a href="${k}-${lang}.html">${pages[k][lang].short}</a></li>`).join('')}</ul>` + go, t.pitch));
 }
