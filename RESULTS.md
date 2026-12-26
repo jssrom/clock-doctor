@@ -82,6 +82,7 @@ Nearly all of these were reported as a weak sign, because the borders are a gues
 - Find a gap of one or two hours by itself. A person can find one by comparing the files.
 - Repair anything without asking.
 - Read files from before Excel 97, files with a password, or month names in languages other than English and Arabic.
-- The page was tested in Chrome only. Its tests can run in the engines of Safari and Firefox, but have not yet.
+- The page's tests pass in Chrome, Firefox and WebKit, the engine of Safari, set to the size of an iPhone. The first run in WebKit found that Excel files did not open there, and that the start page was too wide. Both are fixed. It has not been tried on a real iPhone.
+- An automatic check finds no barriers for people who use a screen reader, in both languages, light and dark. Nobody who uses one has tried it yet.
 - The Google Sheets add-on was tested against a stand-in for Google Sheets. It still needs its first run in a real one.
 - Workbooks it writes were opened with LibreOffice and openpyxl. They were not yet opened in Microsoft Excel.

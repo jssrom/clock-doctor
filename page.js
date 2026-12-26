@@ -239,7 +239,7 @@ function look() {
     tr.append(first, ...r.cells.map((c, i) => { const td = el('td', null, i === time ? 'when' : ''), b = el('bdi', c, i === time ? 't' : ''); td.append(b); if (i === time && r.after) { const n = el('bdi', r.after, 'new'); td.append(n); } return td; }));
     t.append(tr);
   });
-  box.append(el('h3', T.inTable), t);
+  box.append(el('h2', T.inTable), t);
 }
 
 /* ---- the one question: where? ---- */
@@ -355,7 +355,7 @@ function fold(id, text, open, ...inside) {
 }
 function blockView(b, i, many) {
   const box = el('div', null, 'block');
-  if (many) { box.append(el('h3', headline(b))); if (typeof b.label === 'string' && b.label && !b.scattered) box.append(el('p', b.label, 'soft')); if (b.why === 'days' && !view.unsure) box.append(el('p', T.weakDays, 'soft')); box.append(...stripsOf(b, view.rest.quiet)); }
+  if (many) { box.append(el('h2', headline(b))); if (typeof b.label === 'string' && b.label && !b.scattered) box.append(el('p', b.label, 'soft')); if (b.why === 'days' && !view.unsure) box.append(el('p', T.weakDays, 'soft')); box.append(...stripsOf(b, view.rest.quiet)); }
   const line = says(b, i);
   if (line) box.append(el('p', line, 'says'));
   const mine = view.chosen, fit = b.fit;
@@ -415,8 +415,8 @@ function more() {
   const v = view, bad = v.verdict === 'blocks', box = $('moreIn'), parts = [], notes = [];
   if (bad && !v.chosen) {
     const why = { city: T.weakText(city(hint() || 'Etc/UTC')), days: T.weakDays, edges: T.weakEdges }[v.why] || T.explain, odds = { city: T.oddsCity, days: T.oddsDays, edges: T.oddsEdges }[v.why] || T.oddsClear;
-    parts.push(el('h3', T.howSure), el('p', why), el('p', odds));
-  } else if (v.marks) parts.push(el('h3', T.howSure), el('p', T.oddsExact));
+    parts.push(el('h2', T.howSure), el('p', why), el('p', odds));
+  } else if (v.marks) parts.push(el('h2', T.howSure), el('p', T.oddsExact));
   if (v.verdict === 'ok' && hint()) notes.push(T.sharper(city(hint())));
   if (v.fileList.length > 1) parts.push(filesView());
   if (bad) v.blocks.forEach(b => parts.push(chart(b)));
@@ -446,7 +446,7 @@ $('goAsk').onclick = () => { $('ask').scrollIntoView({ block: 'center', behavior
 $('toFiles').onclick = () => { $('more').open = true; $('files').scrollIntoView({ block: 'start' }); };
 function filesView() {
   const box = el('div'); box.id = 'files';
-  box.append(el('h3', T.filesTitle), el('p', T.filesText));
+  box.append(el('h2', T.filesTitle), el('p', T.filesText));
   view.fileList.forEach((f, i) => {
     const row = el('div', null, 'f'), foot = el('div', null, 'row'), name = named(f.label), s = strip('', f.counts, { quiet: view.rest ? view.rest.quiet : 0, cls: f.chosen ? 'odd' : '' });
     row.append(el('b', name || T.rowsFrom(f.first, f.last, f.rows)));
