@@ -62,3 +62,25 @@ test('a new column goes into the same workbook, after everything, with room and 
   const parts = await Excel.read(file);
   assert.equal(parts[0].rows[1][1], '2', 'the file that was given is left as it was');
 });
+
+test('a phone whose browser cannot unpack or pack still opens and saves a workbook', async () => {
+  const zlib = require('zlib'), kept = [globalThis.DecompressionStream, globalThis.CompressionStream];
+  const files = level => ({ '[Content_Types].xml': '<Types/>', 'xl/workbook.xml': '<workbook><sheets><sheet name="S" r:id="r1"/></sheets></workbook>', 'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml': '<worksheet><sheetData>' + Array.from({ length: level }, (_, i) => `<row r="${i + 1}"><c r="A${i + 1}" t="inlineStr"><is><t>${i ? '2026-11-0' + (1 + i % 9) + ' 1' + i % 10 + ':3' + i * 7 % 10 : 'When'}</t></is></c><c r="B${i + 1}"><v>${Math.sin(i)}</v></c></row>`).join('') + '</sheetData></worksheet>' });
+  const zip = require('./zip.js');
+  for (const rows of [2, 40, 3000]) {
+    const data = zip(files(rows)), want = await Excel.read(data);
+    globalThis.DecompressionStream = globalThis.CompressionStream = undefined;
+    try {
+      assert.deepEqual(await Excel.read(data), want);
+      const out = await Excel.addColumns(data, [{ path: 'xl/worksheets/sheet1.xml', columns: [{ like: 0, head: 0, cells: want[0].rows.map((r, i) => i ? 'x' + i : 'New'), walls: want[0].rows.map(() => NaN) }] }]);
+      const again = await Excel.read(out);
+      assert.deepEqual([again[0].rows.length, again[0].rows[0][2], again[0].rows[1][2]], [rows, 'New', 'x1']);
+    } finally { [globalThis.DecompressionStream, globalThis.CompressionStream] = kept; }
+  }
+  // Every way of packing that exists: none, fixed codes, codes of its own, and long repeats.
+  const wrap = (raw, options) => { const d = zlib.deflateRawSync(raw, options); return d; };
+  for (const raw of [Buffer.from(''), Buffer.from('a'), Buffer.from('ab'.repeat(70000)), require('crypto').randomBytes(70000), Buffer.from(Array.from({ length: 50000 }, (_, i) => i * i % 251))])
+    for (const options of [{ level: 0 }, { level: 1 }, { level: 9 }, { strategy: zlib.constants.Z_FIXED }, { strategy: zlib.constants.Z_HUFFMAN_ONLY }]) assert.ok(Buffer.from(Excel.inflate(wrap(raw, options), raw.length)).equals(raw));
+  assert.throws(() => Excel.inflate(Buffer.from([0xff, 0xff, 0xff]), 10));
+});

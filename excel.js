@@ -46,6 +46,69 @@ var Excel = (function () {
     return out;
   }
 
+  /** Unpacks "deflate" data (RFC 1951) without help from the browser. */
+  function inflate(src, size) {
+    var out = new Uint8Array(Math.min(size || src.length * 4, src.length * 1032 + 64)), n = 0, at = 0, bit = 0, held = 0;
+    var LEN = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    var DIST = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+    function bits(k) {
+      while (held < k) { if (at >= src.length) throw new Error('unread'); bit |= src[at++] << held; held += 8; }
+      var v = bit & (1 << k) - 1;
+      bit >>>= k; held -= k;
+      return v;
+    }
+    /** Codes in order of length, as the format defines them: how many of each length, and their symbols. */
+    function codes(lengths) {
+      var count = new Uint16Array(16), start = new Uint16Array(16), symbols = new Uint16Array(lengths.length), i;
+      for (i = 0; i < lengths.length; i++) count[lengths[i]]++;
+      count[0] = 0;
+      for (i = 1; i < 16; i++) start[i] = start[i - 1] + count[i - 1];
+      for (i = 0; i < lengths.length; i++) if (lengths[i]) symbols[start[lengths[i]]++] = i;
+      return { count: count, symbols: symbols };
+    }
+    function next(c) {
+      var code = 0, first = 0, index = 0;
+      for (var k = 1; k < 16; k++) {
+        code |= bits(1);
+        if (code - c.count[k] < first) return c.symbols[index + code - first];
+        index += c.count[k]; first = first + c.count[k] << 1; code <<= 1;
+      }
+      throw new Error('unread');
+    }
+    function room(more) { if (n + more > out.length) { var bigger = new Uint8Array(Math.max(out.length * 2, n + more)); bigger.set(out); out = bigger; } }
+    for (var end = 0; !end;) {
+      end = bits(1);
+      var kind = bits(2), i, texts, spans;
+      if (kind === 0) {
+        bit = held = 0;
+        var many = src[at] | src[at + 1] << 8;
+        at += 4; room(many); out.set(src.subarray(at, at + many), n); n += many; at += many;
+        continue;
+      }
+      if (kind === 3) throw new Error('unread');
+      var lengths = [];
+      if (kind === 1) { for (i = 0; i < 288; i++) lengths.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8); texts = codes(lengths); spans = codes(new Array(30).fill(5)); }
+      else {
+        var a = bits(5) + 257, b = bits(5) + 1, c = bits(4) + 4, first = new Array(19).fill(0);
+        for (i = 0; i < c; i++) first[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = bits(3);
+        first = codes(first);
+        while (lengths.length < a + b) {
+          var s = next(first), again = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : s === 18 ? 11 + bits(7) : 1, v = s === 16 ? lengths[lengths.length - 1] : s > 16 ? 0 : s;
+          while (again--) lengths.push(v);
+        }
+        texts = codes(lengths.slice(0, a)); spans = codes(lengths.slice(a));
+      }
+      for (var t; (t = next(texts)) !== 256;) {
+        if (t < 256) { room(1); out[n++] = t; continue; }
+        var len = LEN[t - 257] + bits(LX[t - 257]), d = next(spans), back = DIST[d] + bits(d < 4 ? 0 : (d >> 1) - 1);
+        if (!len || back > n) throw new Error('unread');
+        room(len);
+        for (i = 0; i < len; i++, n++) out[n] = out[n - back];
+      }
+    }
+    return out.subarray(0, n);
+  }
+
   /** The sheets of an OpenDocument file, as LibreOffice saves them. */
   function openDocument(xml) {
     var out = [], reTable = /<table:table(?=[\s>])([^>]*)>([\s\S]*?)<\/table:table>/g, t;
@@ -177,10 +240,9 @@ var Excel = (function () {
       } else {
         var raw = new TextEncoder().encode(changed[names[i]]);
         crc = crc32(raw); full = raw.length; method = 0; data = raw;
-        if (typeof CompressionStream !== 'undefined') {
-          method = 8;
-          data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
-        }
+        // Where the browser cannot compress, the part goes in as it is: larger, and just as valid.
+        try { data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); method = 8; }
+        catch (e) { data = raw; }
       }
       var local = new DataView(new ArrayBuffer(30)), central = new DataView(new ArrayBuffer(46));
       [[local, 0x04034b50, 4], [central, 0x02014b50, 6]].forEach(function (x) {
@@ -229,8 +291,10 @@ var Excel = (function () {
     var v = new DataView(b.buffer, b.byteOffset, b.byteLength);
     var start = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true), data = b.subarray(start, start + f.size);
     if (f.method === 0) return data;
-    if (f.method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('unsupported');
-    return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    if (f.method !== 8) throw new Error('unsupported');
+    // The browser's own way is fastest. Older phones do not have it, and some have it but fail.
+    try { return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
+    catch (e) { return inflate(data, f.full); }
   }
 
   function decode(b) {
@@ -474,7 +538,7 @@ var Excel = (function () {
     return out;
   }
 
-  return { read: read, addColumns: addColumns };
+  return { read: read, addColumns: addColumns, inflate: inflate };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Excel;

@@ -123,7 +123,7 @@ async function begin(what, keep) {
   view = keep ? view : null;
   busy(T.checking, 2);
   if (before === turn) await refresh();
-  if (!keep) { scrollTo(0, 0); $('verdict').querySelector('h2').focus({ preventScroll: true }); }
+  if (!keep) { scrollTo(0, 0); $('verdict').querySelector('h1').focus({ preventScroll: true }); }
 }
 async function refresh(focus) {
   const my = ++turn;
@@ -181,7 +181,7 @@ function draw() {
   if (v.col != null) $('col').value = v.col;
 
   $('chip').className = 'chip ' + sure; $('chip').textContent = T.chip[sure];
-  const [h, p] = [$('verdict').querySelector('h2'), $('verdict').querySelector('p')];
+  const [h, p] = [$('verdict').querySelector('h1'), $('verdict').querySelector('p')];
   h.textContent = title();
   p.textContent = v.chosen ? T.chosenText : bad ? (!many && typeof b0.label === 'string' && b0.label && !b0.scattered ? T.thisIs(b0.label) : '') + (v.unsure ? T.briefWeak : T.brief) : T[v.verdict](v.plain || 0, v.small, v.marks)[1];
   $('toFiles').hidden = v.fileList.length < 2 || bad;
@@ -557,7 +557,7 @@ function finish(what) {
   $('keep').replaceChildren(...keep.map(([t, go, id, cls]) => { const b = button(t, go, cls); b.id = id; return b; }));
   const utc = view.whole === 'utc' || view.blocks.some(b => b.choice && !b.choice.hours) || view.exactMarks && view.marks.names[0] === 'UTC';
   $('stopText').textContent = T.stopText(utc);
-  const acts = [[T.again, again, 'main', 'doAgain'], [T.back, () => { only('result'); $('verdict').querySelector('h2').focus(); scrollTo(0, 0); }, '', 'doBack'], [T.undo, undo, '', 'doUndo']];
+  const acts = [[T.again, again, 'main', 'doAgain'], [T.back, () => { only('result'); $('verdict').querySelector('h1').focus(); scrollTo(0, 0); }, '', 'doBack'], [T.undo, undo, '', 'doUndo']];
   $('next').replaceChildren(...acts.map(([t, go, cls, id]) => { const b = button(t, go, cls); b.id = id; return b; }));
   if (!$('done').hidden) return;
   only('done'); scrollTo(0, 0); $('doneTitle').focus({ preventScroll: true });
@@ -565,7 +565,7 @@ function finish(what) {
 async function undo() {
   saved = null; only('result');
   await change({ zone: '', picks: [], hours: [], edges: [], whole: '', also: false });
-  status(T.undone); $('verdict').querySelector('h2').focus({ preventScroll: true }); $('take').hidden = false;
+  status(T.undone); $('verdict').querySelector('h1').focus({ preventScroll: true }); $('take').hidden = false;
 }
 function again() {
   if (sheet) return pull();

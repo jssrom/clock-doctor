@@ -17,7 +17,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2314343b%22%2F%3E%3Cg%20transform%3D%22translate(7%207)%20scale(.78)%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2227%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2227%22%20fill%3D%22none%22%20stroke%3D%22%237fd0dc%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M32%2016v17l-11%207%22%20fill%3D%22none%22%20stroke%3D%22%2314343b%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cg%20transform%3D%22rotate(-38%2045%2046)%22%3E%3Crect%20x%3D%2225%22%20y%3D%2237.5%22%20width%3D%2240%22%20height%3D%2217%22%20rx%3D%228.5%22%20fill%3D%22%23ff8f66%22%20stroke%3D%22%2314343b%22%20stroke-width%3D%222.5%22%2F%3E%3Crect%20x%3D%2237%22%20y%3D%2238.8%22%20width%3D%2216%22%20height%3D%2214.4%22%20fill%3D%22%23ffd3bf%22%2F%3E%3Cg%20fill%3D%22%2314343b%22%3E%3Ccircle%20cx%3D%2241.5%22%20cy%3D%2243.5%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2248.5%22%20cy%3D%2243.5%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2241.5%22%20cy%3D%2249%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2248.5%22%20cy%3D%2249%22%20r%3D%221.5%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <meta name="apple-mobile-web-app-title" content="ClockDoctor">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#101a1c);--ink:light-dark(#14252a,#e8efef);--soft:light-dark(#51646a,#a3b5b8);--line:light-dark(#d5dddf,#2c3d41);--deep:light-dark(#14343b,#0a2126);--act:light-dark(#0f5c68,#7fd0dc);--on:light-dark(#fff,#0a2126);--odd:light-dark(#c4451c,#ff8f66);--fix:light-dark(#0b63a5,#6fb6ee);--rest:light-dark(#6b7a80,#93a3a7);--night:light-dark(#e9eff0,#1b2c30)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a1c);--ink:light-dark(#14252a,#e8efef);--soft:light-dark(#51646a,#a3b5b8);--line:light-dark(#d5dddf,#2c3d41);--deep:light-dark(#14343b,#0a2126);--act:light-dark(#0f5c68,#7fd0dc);--on:light-dark(#fff,#0a2126);--odd:light-dark(#b5401a,#ff8f66);--fix:light-dark(#0b63a5,#6fb6ee);--rest:light-dark(#6b7a80,#93a3a7);--night:light-dark(#e9eff0,#1b2c30)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -81,10 +81,10 @@ header{background:var(--deep);color:#fff;padding-block:18px 28px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#demo .state span:first-child{display:none}}
 
 main{padding-block:26px 64px}
-main h2{font-size:clamp(1.5rem,5.4vw,2rem);line-height:1.2;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+main h1,main h2{font-size:clamp(1.5rem,5.4vw,2rem);line-height:1.2;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
 main h3{font-size:1.1875rem;line-height:1.35}
 #start .row>*{flex:1 1 170px}
-.file{position:relative}.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file{position:relative}.file{overflow:hidden}.file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}   /* Safari draws a button in it that must not stick out */
 #start textarea{display:block;width:100%;height:64px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--bg);margin-top:6px}
 #start textarea:focus{height:128px}#start textarea::placeholder{color:var(--soft)}
 #start>label,#start>.small{display:block;margin-top:14px}#start>label{font-weight:600}
@@ -156,13 +156,13 @@ details table{font-size:.8125rem;margin-top:4px}
 #take .row>button{flex:1 1 130px}#take #save{flex-grow:2}
 .typing #take{display:none}.typing main{padding-bottom:60vh}#ask{scroll-margin-top:12px}#goAsk{width:100%}#status:not(:empty){margin-bottom:10px}#status{font-size:.9375rem;overflow-wrap:anywhere}
 #copies:not(:empty){margin-top:10px}
-#done h2{overflow-wrap:anywhere}#done>p{margin-top:8px;overflow-wrap:anywhere}
+#done h1{overflow-wrap:anywhere}#done>p{margin-top:8px;overflow-wrap:anywhere}
 #pic{display:block;width:100%;height:auto;margin-top:18px;border-radius:10px;border:1px solid var(--line)}
 #done>h3{margin-top:28px}#done .row{margin-top:12px}#done .row>button{flex:1 1 160px}#done .link{flex:none!important}
 #reply{margin-top:36px}#reply .row{gap:4px 24px}#reply p{margin-top:6px;max-width:62ch}
 #summary{margin:18px 0 12px;padding:14px;border-radius:8px;background:var(--bg);font:inherit;font-size:.9375rem;white-space:pre-wrap;overflow-wrap:anywhere}
 footer{padding-block:0 40px;font-size:.875rem;color:var(--soft)}
-body.sheet header{padding-block:12px 14px}body.sheet .in{padding-inline:14px}body.sheet main{padding-block:18px 0}body.sheet main h2{font-size:1.3rem}body.sheet table{font-size:.8125rem}body.sheet #take{margin-inline:-14px;padding-inline:14px}body.sheet #steps,body.sheet .brand svg{display:none}
+body.sheet header{padding-block:12px 14px}body.sheet .in{padding-inline:14px}body.sheet main{padding-block:18px 0}body.sheet main h1,body.sheet main h2{font-size:1.3rem}body.sheet table{font-size:.8125rem}body.sheet #take{margin-inline:-14px;padding-inline:14px}body.sheet #steps,body.sheet .brand svg{display:none}
 #report{display:none}
 @media print{body>*{display:none!important}body{background:#fff;color:#000}body>#report{display:block!important;font-size:11pt;padding:0 6mm}#report h1{font-size:20pt}#report h2{font-size:12pt;margin-top:14pt}#report img{width:100%;max-width:130mm;margin-top:8pt}}
 </style>
@@ -208,7 +208,7 @@ body.sheet header{padding-block:12px 14px}body.sheet .in{padding-inline:14px}bod
 
   <section id="result" hidden>
     <div id="repeat" class="card" hidden><p id="repeatText"></p><div class="row"><button id="repeatGo" class="main" type="button" data-t="repeatGo"></button></div></div>
-    <div id="verdict"><span id="chip" class="chip"></span><h2 tabindex="-1"></h2><p></p></div>
+    <div id="verdict"><span id="chip" class="chip"></span><h1 tabindex="-1"></h1><p></p></div>
     <button id="toFiles" class="link" type="button" data-t="filesTitle" hidden></button>
     <div id="strips"></div>
     <div id="ask" class="card">
@@ -235,7 +235,7 @@ body.sheet header{padding-block:12px 14px}body.sheet .in{padding-inline:14px}bod
 
   <section id="done" hidden>
     <span class="chip exact" id="doneChip"></span>
-    <h2 id="doneTitle" tabindex="-1"></h2><p id="doneText" role="status"></p>
+    <h1 id="doneTitle" tabindex="-1"></h1><p id="doneText" role="status"></p>
     <img id="pic" alt="">
     <div id="keep" class="row"></div>
     <div id="stop" class="card"><h3 data-t="stopTitle"></h3><p id="stopText"></p><a id="stopLink" href="https://jssrom.github.io/clock-doctor/guides/en.html" data-t="stopLink"></a></div>
@@ -1508,6 +1508,69 @@ var Excel = (function () {
     return out;
   }
 
+  /** Unpacks "deflate" data (RFC 1951) without help from the browser. */
+  function inflate(src, size) {
+    var out = new Uint8Array(Math.min(size || src.length * 4, src.length * 1032 + 64)), n = 0, at = 0, bit = 0, held = 0;
+    var LEN = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    var DIST = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+    function bits(k) {
+      while (held < k) { if (at >= src.length) throw new Error('unread'); bit |= src[at++] << held; held += 8; }
+      var v = bit & (1 << k) - 1;
+      bit >>>= k; held -= k;
+      return v;
+    }
+    /** Codes in order of length, as the format defines them: how many of each length, and their symbols. */
+    function codes(lengths) {
+      var count = new Uint16Array(16), start = new Uint16Array(16), symbols = new Uint16Array(lengths.length), i;
+      for (i = 0; i < lengths.length; i++) count[lengths[i]]++;
+      count[0] = 0;
+      for (i = 1; i < 16; i++) start[i] = start[i - 1] + count[i - 1];
+      for (i = 0; i < lengths.length; i++) if (lengths[i]) symbols[start[lengths[i]]++] = i;
+      return { count: count, symbols: symbols };
+    }
+    function next(c) {
+      var code = 0, first = 0, index = 0;
+      for (var k = 1; k < 16; k++) {
+        code |= bits(1);
+        if (code - c.count[k] < first) return c.symbols[index + code - first];
+        index += c.count[k]; first = first + c.count[k] << 1; code <<= 1;
+      }
+      throw new Error('unread');
+    }
+    function room(more) { if (n + more > out.length) { var bigger = new Uint8Array(Math.max(out.length * 2, n + more)); bigger.set(out); out = bigger; } }
+    for (var end = 0; !end;) {
+      end = bits(1);
+      var kind = bits(2), i, texts, spans;
+      if (kind === 0) {
+        bit = held = 0;
+        var many = src[at] | src[at + 1] << 8;
+        at += 4; room(many); out.set(src.subarray(at, at + many), n); n += many; at += many;
+        continue;
+      }
+      if (kind === 3) throw new Error('unread');
+      var lengths = [];
+      if (kind === 1) { for (i = 0; i < 288; i++) lengths.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8); texts = codes(lengths); spans = codes(new Array(30).fill(5)); }
+      else {
+        var a = bits(5) + 257, b = bits(5) + 1, c = bits(4) + 4, first = new Array(19).fill(0);
+        for (i = 0; i < c; i++) first[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = bits(3);
+        first = codes(first);
+        while (lengths.length < a + b) {
+          var s = next(first), again = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : s === 18 ? 11 + bits(7) : 1, v = s === 16 ? lengths[lengths.length - 1] : s > 16 ? 0 : s;
+          while (again--) lengths.push(v);
+        }
+        texts = codes(lengths.slice(0, a)); spans = codes(lengths.slice(a));
+      }
+      for (var t; (t = next(texts)) !== 256;) {
+        if (t < 256) { room(1); out[n++] = t; continue; }
+        var len = LEN[t - 257] + bits(LX[t - 257]), d = next(spans), back = DIST[d] + bits(d < 4 ? 0 : (d >> 1) - 1);
+        if (!len || back > n) throw new Error('unread');
+        room(len);
+        for (i = 0; i < len; i++, n++) out[n] = out[n - back];
+      }
+    }
+    return out.subarray(0, n);
+  }
+
   /** The sheets of an OpenDocument file, as LibreOffice saves them. */
   function openDocument(xml) {
     var out = [], reTable = /<table:table(?=[\s>])([^>]*)>([\s\S]*?)<\/table:table>/g, t;
@@ -1639,10 +1702,9 @@ var Excel = (function () {
       } else {
         var raw = new TextEncoder().encode(changed[names[i]]);
         crc = crc32(raw); full = raw.length; method = 0; data = raw;
-        if (typeof CompressionStream !== 'undefined') {
-          method = 8;
-          data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
-        }
+        // Where the browser cannot compress, the part goes in as it is: larger, and just as valid.
+        try { data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); method = 8; }
+        catch (e) { data = raw; }
       }
       var local = new DataView(new ArrayBuffer(30)), central = new DataView(new ArrayBuffer(46));
       [[local, 0x04034b50, 4], [central, 0x02014b50, 6]].forEach(function (x) {
@@ -1691,8 +1753,10 @@ var Excel = (function () {
     var v = new DataView(b.buffer, b.byteOffset, b.byteLength);
     var start = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true), data = b.subarray(start, start + f.size);
     if (f.method === 0) return data;
-    if (f.method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('unsupported');
-    return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    if (f.method !== 8) throw new Error('unsupported');
+    // The browser's own way is fastest. Older phones do not have it, and some have it but fail.
+    try { return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
+    catch (e) { return inflate(data, f.full); }
   }
 
   function decode(b) {
@@ -1936,7 +2000,7 @@ var Excel = (function () {
     return out;
   }
 
-  return { read: read, addColumns: addColumns };
+  return { read: read, addColumns: addColumns, inflate: inflate };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Excel;
@@ -6273,7 +6337,7 @@ async function begin(what, keep) {
   view = keep ? view : null;
   busy(T.checking, 2);
   if (before === turn) await refresh();
-  if (!keep) { scrollTo(0, 0); $('verdict').querySelector('h2').focus({ preventScroll: true }); }
+  if (!keep) { scrollTo(0, 0); $('verdict').querySelector('h1').focus({ preventScroll: true }); }
 }
 async function refresh(focus) {
   const my = ++turn;
@@ -6331,7 +6395,7 @@ function draw() {
   if (v.col != null) $('col').value = v.col;
 
   $('chip').className = 'chip ' + sure; $('chip').textContent = T.chip[sure];
-  const [h, p] = [$('verdict').querySelector('h2'), $('verdict').querySelector('p')];
+  const [h, p] = [$('verdict').querySelector('h1'), $('verdict').querySelector('p')];
   h.textContent = title();
   p.textContent = v.chosen ? T.chosenText : bad ? (!many && typeof b0.label === 'string' && b0.label && !b0.scattered ? T.thisIs(b0.label) : '') + (v.unsure ? T.briefWeak : T.brief) : T[v.verdict](v.plain || 0, v.small, v.marks)[1];
   $('toFiles').hidden = v.fileList.length < 2 || bad;
@@ -6707,7 +6771,7 @@ function finish(what) {
   $('keep').replaceChildren(...keep.map(([t, go, id, cls]) => { const b = button(t, go, cls); b.id = id; return b; }));
   const utc = view.whole === 'utc' || view.blocks.some(b => b.choice && !b.choice.hours) || view.exactMarks && view.marks.names[0] === 'UTC';
   $('stopText').textContent = T.stopText(utc);
-  const acts = [[T.again, again, 'main', 'doAgain'], [T.back, () => { only('result'); $('verdict').querySelector('h2').focus(); scrollTo(0, 0); }, '', 'doBack'], [T.undo, undo, '', 'doUndo']];
+  const acts = [[T.again, again, 'main', 'doAgain'], [T.back, () => { only('result'); $('verdict').querySelector('h1').focus(); scrollTo(0, 0); }, '', 'doBack'], [T.undo, undo, '', 'doUndo']];
   $('next').replaceChildren(...acts.map(([t, go, cls, id]) => { const b = button(t, go, cls); b.id = id; return b; }));
   if (!$('done').hidden) return;
   only('done'); scrollTo(0, 0); $('doneTitle').focus({ preventScroll: true });
@@ -6715,7 +6779,7 @@ function finish(what) {
 async function undo() {
   saved = null; only('result');
   await change({ zone: '', picks: [], hours: [], edges: [], whole: '', also: false });
-  status(T.undone); $('verdict').querySelector('h2').focus({ preventScroll: true }); $('take').hidden = false;
+  status(T.undone); $('verdict').querySelector('h1').focus({ preventScroll: true }); $('take').hidden = false;
 }
 function again() {
   if (sheet) return pull();

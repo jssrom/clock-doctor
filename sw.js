@@ -12,7 +12,7 @@ addEventListener('fetch', e => {
   if (e.request.method === 'POST' && url.pathname === home.pathname + 'share') {
     e.respondWith((async () => {
       const c = await caches.open('clockdoctor-shared'), files = (await e.request.formData()).getAll('files');
-      await Promise.all(files.map((f, i) => c.put('shared/' + i, new Response(f, { headers: { 'x-name': encodeURIComponent(f.name) } }))));
+      await Promise.all(files.map((f, i) => c.put('shared/' + i, new Response(f, { headers: { 'x-name': encodeURIComponent(f.name || 'shared') } }))));
       return Response.redirect('./?shared', 303);
     })());
     return;
