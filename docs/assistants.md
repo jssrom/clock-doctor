@@ -4,17 +4,16 @@ All of these run the same engine as the page. The table is read on your own comp
 
 ## Claude Code and the Claude desktop app
 
-The connector is one file with no dependencies. It needs Node 18 or newer.
+The connector has no dependencies. It needs Node 18 or newer.
 
 ```sh
-git clone https://github.com/jssrom/clock-doctor
-claude mcp add clockdoctor -- node "$PWD/clock-doctor/mcp.js"
+claude mcp add clockdoctor -- npx -y -p clockdoctor clockdoctor-mcp
 ```
 
 For the desktop app, add this to its developer settings and restart it:
 
 ```json
-{ "mcpServers": { "clockdoctor": { "command": "node", "args": ["/full/path/to/clock-doctor/mcp.js"] } } }
+{ "mcpServers": { "clockdoctor": { "command": "npx", "args": ["-y", "-p", "clockdoctor", "clockdoctor-mcp"] } } }
 ```
 
 Then ask, for example: "Check /Users/me/exports/october.csv for rows on another clock. The shop is in Muscat."
